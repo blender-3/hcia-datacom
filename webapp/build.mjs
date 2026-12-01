@@ -232,13 +232,17 @@ function entryPage(meta, zhHtml, enHtml) {
 }
 
 function indexPage(entries) {
-  const data = entries.map(e => ({
-    id: e.meta.id, zh: e.meta.title_zh, en: e.meta.title_en || '',
-    summary: e.meta.summary || '', exam_ref: e.meta.exam_ref || '',
-    module: e.meta.module, type: e.meta.type, priority: e.meta.priority,
-    animation: e.meta.animation && e.meta.animation !== '-' ? e.meta.animation : '',
-    file: e.file,
-  }));
+  const data = entries.map(e => {
+    const qc = META[e.meta.id] || {};
+    return {
+      id: e.meta.id, zh: e.meta.title_zh, en: e.meta.title_en || '',
+      summary: e.meta.summary || '', exam_ref: e.meta.exam_ref || '',
+      module: e.meta.module, type: e.meta.type, priority: e.meta.priority,
+      animation: e.meta.animation && e.meta.animation !== '-' ? e.meta.animation : '',
+      analogy: qc.analogy || '', mnemonic: qc.mnemonic || '', trap: qc.trap || '',
+      file: e.file,
+    };
+  });
   const mods = [...new Set(data.map(d => d.module))];
   const exams = [...new Set(data.map(d => d.exam_ref).filter(Boolean))];
   return `<!doctype html>
@@ -261,7 +265,7 @@ function indexPage(entries) {
   <select id="exam"><option value="">全部考纲</option>${exams.map(x => `<option>${esc(x)}</option>`).join('')}</select>
   <a class="btn" href="guide.html">攻略图</a>
   <a class="btn" href="cards.html">速记卡</a>
-  <a class="btn" href="review.html">复习队列</a>
+  <a class="btn" href="review.html">复习队列<span id="duebadge"></span></a>
   <a class="btn" href="map.html">知识地图</a>
   <a class="btn" href="practice.html">自测模式</a>
   <button id="flashbtn" class="btn">闪卡模式</button>
@@ -328,6 +332,18 @@ function render() {
   el.addEventListener('change', render);
 });
 
+// 今日到期徽标（复习队列）
+(function () {
+  try {
+    var s = JSON.parse(localStorage.getItem('hcia-srs') || '{}');
+    var t = new Date().toISOString().slice(0, 10);
+    var n = 0;
+    ENTRIES.forEach(function (e) { var r = s[e.id]; if (!r || r.due <= t) n++; });
+    var el = document.getElementById('duebadge');
+    if (el && n > 0) el.textContent = ' · ' + n;
+  } catch (e) {}
+})();
+
 // ---- 错题本 ----
 function syncWrongBtn() {
   WRONG = (function () { try { return JSON.parse(localStorage.getItem('hcia-wrong') || '[]'); } catch (e) { return []; } })();
@@ -362,7 +378,12 @@ function fcShow() {
   var s = document.createElement('div'); s.className = 'fc-sub';
   s.textContent = e.id + ' · ' + e.module + ' · ' + e.type + ' · ' + e.priority; front.appendChild(s);
   back.innerHTML = '';
-  var p = document.createElement('p'); p.textContent = e.summary || '（该词条暂未填写 summary，点开可看全文）'; back.appendChild(p);
+  var lines = [];
+  if (e.analogy) lines.push('类比：' + e.analogy);
+  if (e.mnemonic) lines.push('口诀：' + e.mnemonic);
+  if (e.trap) lines.push('易混：' + e.trap);
+  if (!lines.length) lines.push(e.summary || '（暂无内容，点开词条查看）');
+  lines.forEach(function (t) { var p = document.createElement('p'); p.textContent = t; back.appendChild(p); });
   var a = document.createElement('a'); a.href = 'entries/' + e.file; a.textContent = '打开词条全文 →'; back.appendChild(a);
   back.hidden = true;
   flipped = false;
@@ -440,6 +461,11 @@ function addWrong(entry) {
   if (!entry) return;
   var w = readWrong();
   if (w.indexOf(entry) === -1) { w.push(entry); localStorage.setItem('hcia-wrong', JSON.stringify(w)); }
+  try {
+    var s = JSON.parse(localStorage.getItem('hcia-srs') || '{}');
+    s[entry] = { level: 0, due: new Date().toISOString().slice(0, 10) };
+    localStorage.setItem('hcia-srs', JSON.stringify(s));
+  } catch (e) {}
 }
 function entryHref(id) { return 'entries/' + String(id).replace(/[^A-Za-z0-9]+/g, '-') + '.html'; }
 function start() {
@@ -465,6 +491,7 @@ function show() {
     inp.className = 'qfill';
     inp.placeholder = '输入答案（中文/英文均可）…';
     box.appendChild(inp);
+    inp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { fillCheck(); } });
     var chk = document.createElement('button');
     chk.className = 'btn primary';
     chk.textContent = '检查答案';
@@ -515,14 +542,17 @@ function choose(i) {
   ex.hidden = false;
   document.getElementById('qnext').hidden = false;
 }
+function norm(s) { return String(s).toLowerCase().replace(/[\s、。，,.;；:：（）()]/g, ''); }
 function fillCheck() {
   if (answered) return;
   answered = true;
   var q = pool[idx];
-  var val = (document.getElementById('fillin').value || '').trim().toLowerCase();
+  var val = norm(document.getElementById('fillin').value || '');
   var ansList = Array.isArray(q.answer) ? q.answer : [q.answer];
-  var accepted = ansList.map(function (a) { return String(a).trim().toLowerCase(); });
-  var ok = accepted.indexOf(val) !== -1;
+  var ok = ansList.some(function (a) {
+    var na = norm(a);
+    return val === na || (na && val.indexOf(na) !== -1);
+  });
   if (ok) { score++; } else { wrong.push(q); addWrong(q.entry); }
   var inp = document.getElementById('fillin');
   if (inp) { inp.disabled = true; }
@@ -680,7 +710,7 @@ function reviewPage(entries) {
 <body class="quiz-page">
 <header class="home-head">
   <h1>🔁 复习队列</h1>
-  <p>今日到期 <b id="due">0</b> 张 · 已复习 <b id="donen">0</b> 张 · 间隔 1/3/7/15/30/60 天</p>
+  <p>今日到期 <b id="due">0</b> 张 · 已复习 <b id="donen">0</b> 张 · 连续 <b id="streak">0</b> 天 · 间隔 1/3/7/15/30/60 天</p>
 </header>
 <main>
   <div id="review" hidden>
@@ -702,7 +732,8 @@ function reviewPage(entries) {
   <div id="alldone" hidden>
     <div class="qcard">
       <h2>🎉 今日复习完成！</h2>
-      <p>共复习 <b id="done2">0</b> 张。明天的到期卡会自动出现在这里。</p>
+      <p>共复习 <b id="done2">0</b> 张。明天会有新的到期卡。</p>
+      <p id="nextdue" class="map-note"></p>
       <div class="qnav"><a class="btn" href="index.html">返回词条库</a><a class="btn" href="practice.html">去自测</a></div>
     </div>
   </div>
@@ -714,6 +745,9 @@ var INTERVALS = [1, 3, 7, 15, 30, 60];
 var queue = [];
 var doneCount = 0;
 var idx = 0;
+var STREAK_KEY = 'hcia-streak';
+function streakLoad() { try { return JSON.parse(localStorage.getItem(STREAK_KEY) || '{}'); } catch (e) { return {}; } }
+function streakSave(s) { localStorage.setItem(STREAK_KEY, JSON.stringify(s)); }
 function esc2(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function load() { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } }
 function save(s) { localStorage.setItem(KEY, JSON.stringify(s)); }
@@ -745,6 +779,7 @@ function show() {
   document.getElementById('r-link').href = c.entryHref;
   document.getElementById('due').textContent = queue.length - idx;
   document.getElementById('donen').textContent = doneCount;
+  document.getElementById('streak').textContent = streakLoad().days || 0;
 }
 function mark(ok) {
   var c = queue[idx];
@@ -759,6 +794,16 @@ function mark(ok) {
   }
   s[c.id] = r;
   save(s);
+  // 连续复习天数
+  var st = streakLoad();
+  var today = todayStr();
+  if (st.last !== today) {
+    var y = new Date(); y.setDate(y.getDate() - 1);
+    var yStr = y.toISOString().slice(0, 10);
+    st.days = (st.last === yStr ? (st.days || 0) + 1 : 1);
+    st.last = today;
+    streakSave(st);
+  }
   doneCount++;
   idx++;
   show();
@@ -767,6 +812,15 @@ function finish() {
   document.getElementById('review').hidden = true;
   document.getElementById('alldone').hidden = false;
   document.getElementById('done2').textContent = doneCount;
+  var s = load();
+  var t = todayStr();
+  var next = null;
+  CARDS.forEach(function (c) {
+    var r = s[c.id];
+    if (r && r.due > t && (!next || r.due < next)) { next = r.due; }
+  });
+  var el = document.getElementById('nextdue');
+  if (el) { el.textContent = next ? ('下次到期：' + next + '（当天再打开本页即可）') : '所有卡片都已完成，状态良好！'; }
 }
 document.getElementById('r-show').addEventListener('click', function () {
   document.getElementById('r-answer').hidden = false;
@@ -809,8 +863,9 @@ function mapPage(entries) {
   <p>按模块看全局 · 按考纲节看覆盖密度 · 点击直达词条</p>
 </header>
 <main>
+  <div class="map-path">基础 → 园区 → 路由 → 管理 → 安全 → 广域/无线 → 综合</div>
   <div class="map-grid">${modHtml}</div>
-  <h2 class="map-sec">考纲覆盖热力（词条数 / 考纲节）</h2>
+  <h2 class="map-sec">考纲覆盖热力（${sorted.length} 个考纲节 / ${entries.length} 条词条）</h2>
   <div class="cov-grid">${bars}</div>
   <p class="map-note">覆盖较少的考纲节 = 薄弱区，优先补词条 / 做题。返回 <a href="index.html">词条库</a> 可按模块筛选。</p>
 </main>

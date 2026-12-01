@@ -18,13 +18,9 @@
   .g-card b { display: block; font-size: 14px; margin-bottom: 2px; }
   .g-card .tag { font-size: 12px; color: #64748b; }
   .stars { color: #f59e0b; letter-spacing: 1px; }
-  .tiers { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
-  .tier { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 16px; }
-  .tier h3 { margin: 0 0 6px; font-size: 15px; }
-  .tier p { margin: 0; font-size: 13px; color: #334155; line-height: 1.7; }
   .t1-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
-  .t1-chip { border: 1px solid #bfdbfe; background: #eff6ff; color: #1e40af; border-radius: 999px; padding: 4px 12px; font-size: 13px; }
-  .t1-chip b { color: #1d4ed8; }
+  a.t1-chip { border: 1px solid #bfdbfe; background: #eff6ff; color: #1e40af; border-radius: 999px; padding: 4px 12px; font-size: 13px; text-decoration: none; }
+  a.t1-chip:hover { border-color: #2563eb; }
   table.m { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden; font-size: 13px; }
   table.m th, table.m td { border: 1px solid #e2e8f0; padding: 7px 10px; text-align: left; }
   table.m th { background: #f8fafc; color: #475569; }
@@ -32,6 +28,9 @@
   .legend span { border: 1px solid #e2e8f0; background: #fff; border-radius: 999px; padding: 3px 10px; }
   .plan { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 18px; font-size: 13.5px; line-height: 2; }
   .plan b { color: #1d4ed8; }
+  .start-btns { display: flex; flex-wrap: wrap; gap: 10px; }
+  .start-btns a { border: 1px solid #2563eb; background: #2563eb; color: #fff; border-radius: 10px; padding: 9px 16px; font-size: 14px; text-decoration: none; }
+  .start-btns a.alt { background: #fff; color: #1d4ed8; }
 </style>
 </head>
 <body>
@@ -42,16 +41,25 @@
   </div>
   <p class="g-sub">思路：先用最低成本的方式讲通（化），再看懂（视），手过一遍（做），推一遍（推），最后测+复。L5、L7 是人人都要的"基础餐"。</p>
 
+  <div class="g-sec">🚀 立即开始 <small>按顺序或直接点</small></div>
+  <div class="start-btns">
+    <a href="review.html">🔁 今日复习队列</a>
+    <a href="cards.html" class="alt">⚡ 速记卡墙</a>
+    <a href="practice.html" class="alt">📝 自测（200 题）</a>
+    <a href="map.html" class="alt">🗺️ 知识地图</a>
+    <a href="index.html" class="alt">🔍 词条库（可筛"只看错题"）</a>
+  </div>
+
   <div class="g-sec">① 方案性价比评估 <small>★越多越先做</small></div>
   <div class="card-grid">
-    <div class="g-card"><b>A0 速记卡</b><span class="stars">★★★★★</span><span class="tag">成本低 · 见效快 · 管"讲得通记得住"</span></div>
-    <div class="g-card"><b>A3 间隔复习队列</b><span class="stars">★★★★★</span><span class="tag">成本低 · 见效快 · 管"到点复习"</span></div>
-    <div class="g-card"><b>A4 生成式练习</b><span class="stars">★★★★☆</span><span class="tag">从"认出来"到"写出来"</span></div>
-    <div class="g-card"><b>A1 知识地图+覆盖</b><span class="stars">★★★★☆</span><span class="tag">全局查漏定位</span></div>
-    <div class="g-card"><b>A2 步进动画</b><span class="stars">★★★★</span><span class="tag">只做 5–8 条旗舰机制</span></div>
-    <div class="g-card"><b>A6 掌握度仪表盘</b><span class="stars">★★★☆</span><span class="tag">自我诊断 + 正反馈</span></div>
-    <div class="g-card"><b>A5 情景故事线</b><span class="stars">★★★</span><span class="tag">冲刺串讲用</span></div>
-    <div class="g-card"><b>A7 Anki 导出</b><span class="stars">★★☆</span><span class="tag">可选协同</span></div>
+    <div class="g-card"><b>A0 速记卡</b><span class="stars">★★★★★</span><span class="tag">已上线 95 张 · 词条页顶部可看</span></div>
+    <div class="g-card"><b>A3 间隔复习队列</b><span class="stars">★★★★★</span><span class="tag">已上线 · 1/3/7/15/30/60 天</span></div>
+    <div class="g-card"><b>A4 生成式练习</b><span class="stars">★★★★☆</span><span class="tag">已上线 · 200 题（含填空）</span></div>
+    <div class="g-card"><b>A1 知识地图+覆盖</b><span class="stars">★★★★☆</span><span class="tag">已上线 · 模块图 + 考纲热力</span></div>
+    <div class="g-card"><b>A2 步进动画</b><span class="stars">★★★★</span><span class="tag">已上线 10 条（可单步/暂停/键盘）</span></div>
+    <div class="g-card"><b>A6 掌握度仪表盘</b><span class="stars">★★★☆</span><span class="tag">待做（下一阶段）</span></div>
+    <div class="g-card"><b>A5 情景故事线</b><span class="stars">★★★</span><span class="tag">待做（冲刺期用）</span></div>
+    <div class="g-card"><b>A7 Anki 导出</b><span class="stars">★★☆</span><span class="tag">已提供 cards.csv</span></div>
   </div>
 
   <div class="g-sec">② 学习方式工具箱 <small>7 种方式，组合使用</small></div>
@@ -62,7 +70,7 @@
     <span><b>L4 推</b> 推理链（现象→根因）</span>
     <span><b>L5 测</b> 检索练习（填空/遮挡/选择）</span>
     <span><b>L6 图</b> 知识地图（点与点的关系）</span>
-    <span><b>L7 复</b> 间隔复习队列（1/3/7/15/30 天）</span>
+    <span><b>L7 复</b> 间隔复习队列（1/3/7/15/30/60 天）</span>
   </div>
 
   <div class="g-sec">③ 类型 × 方式匹配 <small>决定每条词条怎么学</small></div>
@@ -76,26 +84,26 @@
     <tr><td>G 冲刺类</td><td>L5 测 + L7 复</td><td>L6 图</td><td>考前只刷题+到期卡</td></tr>
   </table>
 
-  <div class="g-sec">④ T1 十条样板（本周攻坚） <small>先做这 10 条验收方法</small></div>
+  <div class="g-sec">④ T1 十条样板（已全部做完，可点开看） <small>先做这 10 条验收方法</small></div>
   <div class="t1-row">
-    <span class="t1-chip"><b>1.11</b> TCP 握手 · 化+视+测</span>
-    <span class="t1-chip"><b>2.04</b> Trunk 标签 · 化+视+做</span>
-    <span class="t1-chip"><b>2.06</b> VLAN 间通信 · 视+推</span>
-    <span class="t1-chip"><b>2.10</b> 环路风暴 · 视+推+测</span>
-    <span class="t1-chip"><b>2.11</b> STP 选举 · 化+视+测</span>
-    <span class="t1-chip"><b>2.14</b> 链路聚合 · 化+视+做</span>
-    <span class="t1-chip"><b>3.08</b> OSPF 报文 · 视+测</span>
-    <span class="t1-chip"><b>3.09</b> OSPF 状态机 · 化+视+测</span>
-    <span class="t1-chip"><b>5.03</b> ACL 配置 · 化+视+做</span>
-    <span class="t1-chip"><b>6.01</b> NAT 原理 · 化+视+推</span>
+    <a class="t1-chip" href="entries/1-11.html"><b>1.11</b> TCP 握手 · 化+视+测 · 步进</a>
+    <a class="t1-chip" href="entries/2-04.html"><b>2.04</b> Trunk 标签 · 化+视+做</a>
+    <a class="t1-chip" href="entries/2-06.html"><b>2.06</b> VLAN 间通信 · 视+推</a>
+    <a class="t1-chip" href="entries/2-10.html"><b>2.10</b> 环路风暴 · 视+推+测 · 步进</a>
+    <a class="t1-chip" href="entries/2-11.html"><b>2.11</b> STP 选举 · 化+视+测 · 步进</a>
+    <a class="t1-chip" href="entries/2-14.html"><b>2.14</b> 链路聚合 · 化+视+做</a>
+    <a class="t1-chip" href="entries/3-08.html"><b>3.08</b> OSPF 报文 · 视+测 · 步进</a>
+    <a class="t1-chip" href="entries/3-09.html"><b>3.09</b> OSPF 状态机 · 化+视+测 · 步进</a>
+    <a class="t1-chip" href="entries/5-03.html"><b>5.03</b> ACL 配置 · 化+视+做 · 步进</a>
+    <a class="t1-chip" href="entries/6-01.html"><b>6.01</b> NAT 原理 · 化+视+推 · 步进</a>
   </div>
   <p class="g-sub">验收标准：升级后这批考点自测正确率 +10 个百分点、闪卡回忆成功率 ≥80%、不翻原文能讲清楚。</p>
 
   <div class="g-sec">⑤ 8 周攻略节奏</div>
   <div class="plan">
-    <b>第 1 周</b>：T1 十条 —— 每条补"类比 + 口诀 + 易混表"，动画改步进，配生成题 → 速记卡 10 张<br>
-    <b>第 2 周</b>：T2（约 35 条配置/排障类）—— 实验清单 + 填空练习；上线复习队列<br>
-    <b>第 3 周</b>：T3 剩余 + 知识地图 + 考纲覆盖率页<br>
+    <b>第 1 周</b>：T1 十条 —— 每条补"类比 + 口诀 + 易混表"，动画改步进，配生成题 → 速记卡 10 张 ✅<br>
+    <b>第 2 周</b>：T2（约 35 条配置/排障类）—— 实验清单 + 填空练习；上线复习队列 ✅<br>
+    <b>第 3 周</b>：T3 剩余 + 知识地图 + 考纲覆盖率页 ✅<br>
     <b>第 4 周起</b>：每日 15 分钟固定动作 —— 复习队列（晨）+ 新卡 2–3 张（学）+ 检索练习 10 题（晚）
   </div>
 

@@ -1,5 +1,6 @@
 // static/assets/stepper.js —— 词条页「步进播放器」组件
-// 用法：词条 md 里放 <div class="sp"> 内含 .sp-step（默认只显示第一个），控件按钮 .sp-prev/.sp-auto/.sp-next/.sp-pos
+// 用法：词条 md 里放 <div class="sp"> 内含 .sp-step（默认只显示第一个），
+// 控件按钮 .sp-prev / .sp-auto / .sp-next，进度 .sp-pos
 (function () {
   function init() {
     var nodes = document.querySelectorAll('.sp');
@@ -36,6 +37,25 @@
       }
       render();
     });
+
+    // 键盘控制：页面只有一个步进器时生效（← 上一步 / → 下一步 / 空格 播放暂停）
+    if (nodes.length === 1) {
+      var only = nodes[0];
+      document.addEventListener('keydown', function (ev) {
+        var tag = (ev.target && ev.target.tagName) || '';
+        if (/INPUT|TEXTAREA|SELECT/.test(tag)) return;
+        if (ev.key === 'ArrowRight') {
+          var n = only.querySelector('.sp-next');
+          if (n) { ev.preventDefault(); n.click(); }
+        } else if (ev.key === 'ArrowLeft') {
+          var p = only.querySelector('.sp-prev');
+          if (p) { ev.preventDefault(); p.click(); }
+        } else if (ev.key === ' ') {
+          var a = only.querySelector('.sp-auto');
+          if (a) { ev.preventDefault(); a.click(); }
+        }
+      });
+    }
   }
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);

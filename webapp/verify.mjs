@@ -1,7 +1,7 @@
 // webapp/verify.mjs —— 词条内容验收脚本（零依赖）
 // 用法：node verify.mjs
 // 检查：覆盖 95 条清单、front matter 字段、中英标记、中文七节是否齐全、id 唯一
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -48,6 +48,41 @@ const extra = [...found.keys()].filter(id => !EXPECTED.includes(id));
 console.log(`词条文件: ${files.length} 个；覆盖: ${found.size}/${EXPECTED.length}`);
 if (missing.length) console.log(`缺失 ${missing.length} 条: ${missing.join(', ')}`);
 if (extra.length) console.log(`清单外 ${extra.length} 条: ${extra.join(', ')}`);
+// ---- 速记卡数据校验（meta.json）----
+const META_FILE = join(ROOT, 'meta.json');
+if (existsSync(META_FILE)) {
+  const meta = JSON.parse(readFileSync(META_FILE, 'utf8'));
+  const metaMissing = EXPECTED.filter(id => !meta[id] || !meta[id].analogy || !meta[id].mnemonic || !meta[id].trap);
+  if (metaMissing.length) {
+    problems.push(`meta.json 缺少完整速记卡: ${metaMissing.join(', ')}`);
+  } else {
+    console.log(`✔ 速记卡数据完整（${EXPECTED.filter(id => meta[id]).length}/${EXPECTED.length} 条）`);
+  }
+} else {
+  problems.push('缺少 meta.json（速记卡数据）');
+}
+
+// ---- 题库校验（questions*.json）----
+const qFiles = readdirSync(ROOT).filter(f => /^questions.*\.json$/.test(f));
+const qIds = new Set();
+for (const qf of qFiles) {
+  const qs = JSON.parse(readFileSync(join(ROOT, qf), 'utf8'));
+  for (const q of qs) {
+    if (qIds.has(q.id)) problems.push(`题库重复 id: ${q.id}`);
+    qIds.add(q.id);
+    if (!['single', 'judge', 'fill'].includes(q.type)) problems.push(`${q.id}: 未知题型 ${q.type}`);
+    if (q.type === 'fill') {
+      const ans = q.answer;
+      if (!ans || (Array.isArray(ans) ? ans.length === 0 : !String(ans).trim())) problems.push(`${q.id}: 填空题缺少 answer`);
+    } else {
+      if (!Array.isArray(q.options) || q.options.length < 2) problems.push(`${q.id}: 选择题 options 不足`);
+      if (typeof q.answer !== 'number' || q.answer < 0 || q.answer >= q.options.length) problems.push(`${q.id}: answer 越界`);
+    }
+    if (q.entry && !EXPECTED.includes(q.entry)) problems.push(`${q.id}: 引用不存在的词条 ${q.entry}`);
+  }
+}
+console.log(`✔ 题库校验：${qIds.size} 题（${qFiles.join(', ')}）`);
+
 if (problems.length) {
   console.log(`\n格式问题 ${problems.length} 项:`);
   for (const p of problems) console.log('  - ' + p);
