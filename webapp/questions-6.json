@@ -1,0 +1,8 @@
+[
+  { "id": "q201", "module": "路由", "type": "order", "q": "OSPF 邻居建立时的状态顺序是？（按顺序点击）", "options": ["Down", "Init", "2-Way", "ExStart", "Exchange", "Loading", "Full"], "answer": [0, 1, 2, 3, 4, 5, 6], "explain": "状态机按 Down→Init→2-Way→ExStart→Exchange→Loading→Full 推进；卡在哪个状态指向对应问题。", "entry": "3.09" },
+  { "id": "q202", "module": "基础", "type": "order", "q": "TCP 四次挥手的报文顺序是？", "options": ["客户端发送 FIN", "服务器回 ACK", "服务器发送 FIN", "客户端回 ACK"], "answer": [0, 1, 2, 3], "explain": "全双工两侧独立关闭：FIN→ACK→FIN→ACK；合并 ACK 时为三次挥手（少见）。", "entry": "1.11" },
+  { "id": "q203", "module": "基础", "type": "order", "q": "数据封装（发送方向）的顺序是？", "options": ["应用数据", "TCP/UDP 头", "IP 头", "以太网帧头"], "answer": [0, 1, 2, 3], "explain": "自上而下逐层加头：应用数据→传输头→网络头→链路头；接收端反向剥头。", "entry": "1.03" },
+  { "id": "q204", "module": "园区", "type": "order", "q": "跨 VLAN 通信时，报文的处理顺序是？", "options": ["主机把帧发给网关 MAC", "网关查路由表", "网关改写源/目的 MAC", "从目标 VLAN 端口转发"], "answer": [0, 1, 2, 3], "explain": "首跳目的 MAC 是网关，网关查路由再改写 MAC 后从目标 VLAN 转发。", "entry": "2.06" },
+  { "id": "q205", "module": "园区", "type": "fix", "q": "以下 Trunk 口配置中，哪一行是错的（会导致 VLAN 帧处理异常）？", "options": ["port link-type trunk", "port trunk allow-pass vlan 20", "port default vlan 10", "port trunk pvid vlan 1"], "answer": 2, "explain": "Trunk 口上应使用 port trunk allow-pass vlan 放行，port default vlan 是 Access 口的配置，误配会在 Trunk 口上产生非预期效果。", "entry": "2.04" },
+  { "id": "q206", "module": "园区", "type": "fix", "q": "单臂路由子接口配置中，缺少哪条命令会导致 ARP 无法正常应答？", "options": ["dot1q termination vid 10", "ip address 192.168.10.1 24", "arp broadcast enable", "port link-type access"], "answer": 2, "explain": "华为设备子接口默认关闭 ARP 广播应答，必须配置 arp broadcast enable 才能正确处理 ARP。", "entry": "2.07" }
+]

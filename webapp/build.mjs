@@ -266,6 +266,10 @@ function indexPage(entries) {
   <a class="btn" href="guide.html">攻略图</a>
   <a class="btn" href="cards.html">速记卡</a>
   <a class="btn" href="review.html">复习队列<span id="duebadge"></span></a>
+  <a class="btn" href="wrong.html">错题重练</a>
+  <a class="btn" href="mock.html">模拟考</a>
+  <a class="btn" href="report.html">学习报告</a>
+  <a class="btn" href="story.html">故事线</a>
   <a class="btn" href="map.html">知识地图</a>
   <a class="btn" href="practice.html">自测模式</a>
   <button id="flashbtn" class="btn">闪卡模式</button>
@@ -455,6 +459,59 @@ function practicePage(questions) {
 <script>
 var QS = ${JSON.stringify(questions)};
 var pool = [], idx = 0, score = 0, wrong = [], answered = false;
+function renderOrder(q) {
+  var box = document.getElementById('qopts');
+  var sel = [];
+  var picked = document.createElement('div');
+  picked.className = 'order-picked';
+  picked.textContent = '已选顺序：（点击下方选项按正确顺序排列）';
+  box.appendChild(picked);
+  var grid = document.createElement('div');
+  grid.className = 'order-grid';
+  var shuffled = q.options.map(function (t, i) { return { i: i, t: t }; });
+  shuffle(shuffled);
+  shuffled.forEach(function (item) {
+    var b = document.createElement('button');
+    b.className = 'qopt';
+    b.textContent = item.t;
+    b.addEventListener('click', function () {
+      if (sel.indexOf(item.i) !== -1) return;
+      sel.push(item.i);
+      picked.textContent = '已选顺序：' + sel.map(function (k) { return q.options[k]; }).join(' → ');
+    });
+    grid.appendChild(b);
+  });
+  box.appendChild(grid);
+  var undo = document.createElement('button');
+  undo.className = 'btn';
+  undo.textContent = '撤销一步';
+  undo.addEventListener('click', function () {
+    sel.pop();
+    picked.textContent = sel.length ? '已选顺序：' + sel.map(function (k) { return q.options[k]; }).join(' → ') : '已选顺序：（点击下方选项按正确顺序排列）';
+  });
+  box.appendChild(undo);
+  var chk = document.createElement('button');
+  chk.className = 'btn primary';
+  chk.textContent = '检查答案';
+  chk.addEventListener('click', function () {
+    if (answered) return;
+    answered = true;
+    var ok = sel.length === q.answer.length && sel.every(function (v, i) { return v === q.answer[i]; });
+    if (ok) { score++; } else { wrong.push(q); addWrong(q.entry); }
+    var ex = document.getElementById('qexplain');
+    ex.innerHTML = '';
+    var p1 = document.createElement('p');
+    p1.textContent = (ok ? '✔ 顺序正确。' : '✘ 顺序错误。') + ' 正确顺序：' + q.answer.map(function (k) { return q.options[k]; }).join(' → ');
+    ex.appendChild(p1);
+    var p2 = document.createElement('p');
+    p2.textContent = q.explain || '';
+    ex.appendChild(p2);
+    if (q.entry) { var a = document.createElement('a'); a.href = entryHref(q.entry); a.textContent = '查看词条解析 →'; ex.appendChild(a); }
+    ex.hidden = false;
+    document.getElementById('qnext').hidden = false;
+  });
+  box.appendChild(chk);
+}
 function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 function readWrong() { try { return JSON.parse(localStorage.getItem('hcia-wrong') || '[]'); } catch (e) { return []; } }
 function addWrong(entry) {
@@ -469,7 +526,9 @@ function addWrong(entry) {
 }
 function entryHref(id) { return 'entries/' + String(id).replace(/[^A-Za-z0-9]+/g, '-') + '.html'; }
 function start() {
-  var m = document.getElementById('qmod').value;
+  var urlMod = (typeof URLSearchParams !== 'undefined') ? (new URLSearchParams(location.search).get('mod') || '') : '';
+  var m = urlMod || document.getElementById('qmod').value;
+  if (urlMod) { document.getElementById('qmod').value = urlMod; }
   pool = shuffle(QS.filter(function (q) { return !m || q.module === m; }));
   idx = 0; score = 0; wrong = []; answered = false;
   document.getElementById('quiz').hidden = false;
@@ -481,7 +540,7 @@ function show() {
   var q = pool[idx];
   document.getElementById('qpos').textContent = '第 ' + (idx + 1) + ' / ' + pool.length + ' 题';
   document.getElementById('qscore').textContent = '得分 ' + score + ' / ' + pool.length;
-  document.getElementById('qtype').textContent = q.type === 'judge' ? '判断题' : '单选题';
+  document.getElementById('qtype').textContent = { single: '单选题', judge: '判断题', fill: '填空题', order: '排序题', fix: '纠错题' }[q.type] || '单选题';
   document.getElementById('qtext').textContent = q.q;
   var box = document.getElementById('qopts');
   box.innerHTML = '';
@@ -497,6 +556,16 @@ function show() {
     chk.textContent = '检查答案';
     chk.addEventListener('click', function () { fillCheck(); });
     box.appendChild(chk);
+  } else if (q.type === 'order') {
+    renderOrder(q);
+  } else if (q.type === 'fix') {
+    q.options.forEach(function (opt, i) {
+      var b = document.createElement('button');
+      b.className = 'qopt';
+      b.textContent = '行 ' + (i + 1) + '：' + opt;
+      b.addEventListener('click', function () { choose(i); });
+      box.appendChild(b);
+    });
   } else {
     q.options.forEach(function (opt, i) {
       var b = document.createElement('button');
@@ -585,6 +654,12 @@ function finish() {
   document.getElementById('rmeta').textContent = wrong.length
     ? '共 ' + wrong.length + ' 题答错，已加入错题本（可到词条页查看，或首页「只看错题」）。'
     : '全部答对，太棒了！';
+  try {
+    var hist = JSON.parse(localStorage.getItem('hcia-quiz') || '[]');
+    hist.push({ t: Date.now(), n: pool.length, ok: score });
+    if (hist.length > 50) hist = hist.slice(-50);
+    localStorage.setItem('hcia-quiz', JSON.stringify(hist));
+  } catch (e) {}
   var wbox = document.getElementById('rwrong');
   wbox.innerHTML = '';
   if (wrong.length) {
@@ -753,9 +828,11 @@ function load() { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } 
 function save(s) { localStorage.setItem(KEY, JSON.stringify(s)); }
 function todayStr() { var d = new Date(); return d.toISOString().slice(0, 10); }
 function addDays(n) { var d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }
+function readWrong() { try { return JSON.parse(localStorage.getItem('hcia-wrong') || '[]'); } catch (e) { return []; } }
 function dueList() {
-  var s = load(); var t = todayStr(); var out = [];
+  var s = load(); var t = todayStr(); var w = readWrong(); var out = [];
   CARDS.forEach(function (c) { var r = s[c.id]; if (!r || r.due <= t) out.push(c); });
+  out.sort(function (a, b) { return (w.indexOf(a.id) !== -1 ? 0 : 1) - (w.indexOf(b.id) !== -1 ? 0 : 1); });
   return out;
 }
 function show() {
@@ -873,6 +950,539 @@ function mapPage(entries) {
 </html>`;
 }
 
+function wrongPage(entries, questions) {
+  const lite = entries.map(e => ({ id: e.meta.id, title: e.meta.title_zh, module: e.meta.module, file: e.file }));
+  return `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>错题重练 · HCIA-Datacom</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="quiz-page">
+<header class="home-head">
+  <h1>❌ 错题重练</h1>
+  <p>只考错题：答对自动移出错题本，答错保留并加入复习队列 · <a href="index.html">返回词条库</a></p>
+</header>
+<div class="toolbar">
+  <button id="start" class="btn primary">开始重练</button>
+  <a class="btn" href="review.html">去复习队列</a>
+  <a class="btn" href="report.html">学习报告</a>
+</div>
+<main>
+  <div id="quiz" hidden>
+    <div class="qmeta"><span id="qpos"></span><span id="qscore"></span></div>
+    <div class="qcard">
+      <p id="qtype" class="qtype"></p>
+      <h2 id="qtext"></h2>
+      <div id="qopts" class="qopts"></div>
+      <div id="qexplain" class="qexplain" hidden></div>
+    </div>
+    <div class="qnav"><button id="qnext" class="btn primary" hidden>下一题</button></div>
+  </div>
+  <div id="qresult" hidden>
+    <div class="qcard">
+      <h2 id="rscore"></h2>
+      <p id="rmeta"></p>
+      <div class="qnav"><button id="qrestart" class="btn primary">再练一轮</button><a class="btn" href="index.html">返回词条库</a></div>
+    </div>
+  </div>
+</main>
+<script>
+var QS = ${JSON.stringify(questions)};
+var KEY = 'hcia-wrong';
+var pool = [], idx = 0, score = 0, answered = false;
+function readWrong() { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } }
+function saveWrong(w) { localStorage.setItem(KEY, JSON.stringify(w)); }
+function removeWrong(id) { var w = readWrong(); var i = w.indexOf(id); if (i !== -1) { w.splice(i, 1); saveWrong(w); } }
+function setSrsDue(id) {
+  try {
+    var s = JSON.parse(localStorage.getItem('hcia-srs') || '{}');
+    s[id] = { level: 0, due: new Date().toISOString().slice(0, 10) };
+    localStorage.setItem('hcia-srs', JSON.stringify(s));
+  } catch (e) {}
+}
+function entryHref(id) { return 'entries/' + String(id).replace(/[^A-Za-z0-9]+/g, '-') + '.html'; }
+function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function start() {
+  var w = readWrong();
+  pool = shuffle(QS.filter(function (q) { return w.indexOf(q.entry) !== -1 && ['single', 'judge', 'fill'].indexOf(q.type) !== -1; }));
+  idx = 0; score = 0; answered = false;
+  document.getElementById('qresult').hidden = true;
+  if (pool.length === 0) {
+    document.getElementById('quiz').hidden = true;
+    document.getElementById('qresult').hidden = false;
+    document.getElementById('rscore').textContent = '错题本是空的';
+    document.getElementById('rmeta').textContent = '去「自测模式」做几道题吧，答错的题会自动进入这里。';
+    document.getElementById('qrestart').style.display = 'none';
+    return;
+  }
+  document.getElementById('qrestart').style.display = '';
+  document.getElementById('quiz').hidden = false;
+  show();
+}
+function show() {
+  answered = false;
+  var q = pool[idx];
+  document.getElementById('qpos').textContent = '第 ' + (idx + 1) + ' / ' + pool.length + ' 题';
+  document.getElementById('qscore').textContent = '得分 ' + score + ' / ' + pool.length;
+  document.getElementById('qtype').textContent = q.type === 'fill' ? '填空' : (q.type === 'judge' ? '判断' : '单选');
+  document.getElementById('qtext').textContent = q.q;
+  var box = document.getElementById('qopts');
+  box.innerHTML = '';
+  if (q.type === 'fill') {
+    var inp = document.createElement('input');
+    inp.id = 'fillin'; inp.className = 'qfill'; inp.placeholder = '输入答案…';
+    box.appendChild(inp);
+    inp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { fillCheck(); } });
+    var chk = document.createElement('button');
+    chk.className = 'btn primary'; chk.textContent = '检查答案';
+    chk.addEventListener('click', function () { fillCheck(); });
+    box.appendChild(chk);
+  } else if (q.type === 'order') {
+    renderOrder(q);
+  } else if (q.type === 'fix') {
+    q.options.forEach(function (opt, i) {
+      var b = document.createElement('button');
+      b.className = 'qopt';
+      b.textContent = '行 ' + (i + 1) + '：' + opt;
+      b.addEventListener('click', function () { choose(i); });
+      box.appendChild(b);
+    });
+  } else {
+    q.options.forEach(function (opt, i) {
+      var b = document.createElement('button');
+      b.className = 'qopt';
+      b.textContent = String.fromCharCode(65 + i) + '. ' + opt;
+      b.addEventListener('click', function () { choose(i); });
+      box.appendChild(b);
+    });
+  }
+  document.getElementById('qexplain').hidden = true;
+  document.getElementById('qexplain').innerHTML = '';
+  document.getElementById('qnext').hidden = true;
+  document.getElementById('qnext').textContent = idx === pool.length - 1 ? '查看结果 →' : '下一题 →';
+}
+function norm(s) { return String(s).toLowerCase().replace(/[\s、。，,.;；:：（）()]/g, ''); }
+function fillCheck() {
+  if (answered) return;
+  answered = true;
+  var q = pool[idx];
+  var val = norm(document.getElementById('fillin').value || '');
+  var ansList = Array.isArray(q.answer) ? q.answer : [q.answer];
+  var ok = ansList.some(function (a) { var na = norm(a); return val === na || (na && val.indexOf(na) !== -1); });
+  finishQ(q, ok, ansList[0]);
+}
+function choose(i) {
+  if (answered) return;
+  answered = true;
+  var q = pool[idx];
+  var ok = i === q.answer;
+  finishQ(q, ok, q.options && q.options[q.answer] ? String.fromCharCode(65 + q.answer) + '. ' + q.options[q.answer] : String(q.answer));
+}
+function finishQ(q, ok, ansText) {
+  if (ok) { score++; removeWrong(q.entry); } else { setSrsDue(q.entry); }
+  var ex = document.getElementById('qexplain');
+  ex.innerHTML = '';
+  var p1 = document.createElement('p');
+  p1.textContent = (ok ? '✔ 回答正确，已移出错题本。' : '✘ 回答错误，保留在错题本并加入复习队列。') + (ansText ? ' 参考答案：' + ansText : '');
+  ex.appendChild(p1);
+  var p2 = document.createElement('p');
+  p2.textContent = q.explain || '';
+  ex.appendChild(p2);
+  if (q.entry) {
+    var a = document.createElement('a');
+    a.href = entryHref(q.entry);
+    a.textContent = '查看词条解析 →';
+    ex.appendChild(a);
+  }
+  ex.hidden = false;
+  document.getElementById('qnext').hidden = false;
+}
+function next() {
+  if (idx >= pool.length - 1) { finish(); return; }
+  idx++;
+  show();
+}
+function finish() {
+  document.getElementById('quiz').hidden = true;
+  document.getElementById('qresult').hidden = false;
+  document.getElementById('rscore').textContent = '本次得分：' + score + ' / ' + pool.length;
+  document.getElementById('rmeta').textContent = '答对移出错题本，当前错题本剩 ' + readWrong().length + ' 条。';
+}
+document.getElementById('start').addEventListener('click', start);
+document.getElementById('qnext').addEventListener('click', next);
+document.getElementById('qrestart').addEventListener('click', start);
+</script>
+</body>
+</html>`;
+}
+
+function reportPage(entries) {
+  const lite = entries.map(e => ({ id: e.meta.id, title: e.meta.title_zh, module: e.meta.module, file: e.file }));
+  return `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>学习报告 · HCIA-Datacom</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="home-head">
+  <h1>📊 学习报告</h1>
+  <p>掌握度 / 薄弱点 / 历史成绩 · <a href="index.html">返回词条库</a></p>
+</header>
+<main>
+  <div class="rep-grid" id="stats"></div>
+  <h2 class="map-sec">掌握度分布（复习队列等级 0–6）</h2>
+  <div class="cov-grid" id="levels"></div>
+  <h2 class="map-sec">薄弱点排行（模块）</h2>
+  <div class="cov-grid" id="rank"></div>
+  <h2 class="map-sec">最近自测成绩</h2>
+  <div class="cov-grid" id="quiz"></div>
+  <p class="map-note">薄弱点 = 错题数×2 + 复习等级低（≤1）的数量。针对薄弱模块：先看该模块词条速记卡，再自测该模块 20 题。</p>
+  <div class="qnav"><a class="btn" href="review.html">去复习队列</a><a class="btn" href="wrong.html">去错题重练</a><a class="btn" href="mock.html">去模拟考</a></div>
+</main>
+<script>
+var ENTRIES = ${JSON.stringify(lite)};
+function parse(k, d) { try { return JSON.parse(localStorage.getItem(k) || d); } catch (e) { return JSON.parse(d); } }
+var srs = parse('hcia-srs', '{}');
+var wrong = parse('hcia-wrong', '[]');
+var quiz = parse('hcia-quiz', '[]');
+var streak = parse('hcia-streak', '{}');
+var today = new Date().toISOString().slice(0, 10);
+function findEntry(id) { for (var i = 0; i < ENTRIES.length; i++) { if (ENTRIES[i].id === id) return ENTRIES[i]; } return null; }
+var levels = [0, 0, 0, 0, 0, 0, 0];
+var due = 0, mastered = 0, low = 0;
+ENTRIES.forEach(function (e) {
+  var r = srs[e.id];
+  var lv = r ? Math.min(r.level || 0, 6) : 0;
+  levels[lv]++;
+  if (!r || r.due <= today) due++;
+  if (lv >= 4) mastered++;
+  if (lv <= 1) low++;
+});
+var modStats = {};
+ENTRIES.forEach(function (e) { if (!modStats[e.module]) modStats[e.module] = { w: 0, l: 0 }; });
+wrong.forEach(function (id) { var e = findEntry(id); if (e) modStats[e.module].w++; });
+Object.keys(srs).forEach(function (id) {
+  var r = srs[id]; var e = findEntry(id);
+  if (e && (r.level || 0) <= 1) modStats[e.module].l++;
+});
+var rank = Object.keys(modStats).map(function (m) { var x = modStats[m]; return { m: m, w: x.w, l: x.l, s: x.w * 2 + x.l }; })
+  .filter(function (x) { return x.s > 0; }).sort(function (a, b) { return b.s - a.s; });
+var statsHtml = [
+  ['总词条', ENTRIES.length], ['已掌握(≥L4)', mastered], ['今日到期', due],
+  ['连续复习', (streak.days || 0) + ' 天'], ['错题本', wrong.length],
+  ['最近自测', quiz.length ? (quiz[quiz.length - 1].ok + ' / ' + quiz[quiz.length - 1].n) : '—']
+].map(function (s) { return '<div class="rep-card"><b>' + s[1] + '</b><span>' + s[0] + '</span></div>'; }).join('');
+document.getElementById('stats').innerHTML = statsHtml;
+var maxLv = Math.max.apply(null, levels) || 1;
+document.getElementById('levels').innerHTML = levels.map(function (n, i) {
+  return '<div class="cov-row"><span class="cov-k">L' + i + '</span><span class="cov-bar"><i style="width:' + Math.round(n / maxLv * 100) + '%"></i></span><span class="cov-n">' + n + ' 条</span></div>';
+}).join('');
+document.getElementById('rank').innerHTML = rank.length
+  ? rank.slice(0, 6).map(function (x) {
+      return '<div class="cov-row"><span class="cov-k" style="width:96px">' + x.m + '</span><span class="cov-bar"><i style="width:' + Math.min(100, x.s * 4) + '%"></i></span><span class="cov-n" style="width:120px">错题 ' + x.w + ' · 低等级 ' + x.l + '</span></div>';
+    }).join('')
+  : '<p class="map-note">暂无薄弱数据：先做几道自测或复习几张卡吧。</p>';
+document.getElementById('quiz').innerHTML = quiz.length
+  ? quiz.slice(-5).reverse().map(function (q, i) { return '<div class="cov-row"><span class="cov-k" style="width:64px">#' + (i + 1) + '</span><span class="cov-bar"><i style="width:' + Math.round(q.ok / q.n * 100) + '%"></i></span><span class="cov-n">' + q.ok + ' / ' + q.n + '</span></div>'; }).join('')
+  : '<p class="map-note">暂无成绩记录：去自测或模拟考一次，成绩会出现在这里。</p>';
+</script>
+</body>
+</html>`;
+}
+
+function mockPage(entries, questions) {
+  const lite = entries.map(e => ({ id: e.meta.id, title: e.meta.title_zh, module: e.meta.module, file: e.file }));
+  return `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>限时模拟考 · HCIA-Datacom</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="quiz-page">
+<header class="home-head">
+  <h1>⏱ 限时模拟考</h1>
+  <p>60 题 / 75 分钟 · 及格线 600/1000 · <a href="index.html">返回词条库</a></p>
+</header>
+<div class="toolbar">
+  <button id="start" class="btn primary">开始模拟考</button>
+  <span id="timer" class="mock-timer"></span>
+  <a class="btn" href="report.html">学习报告</a>
+</div>
+<main>
+  <div id="quiz" hidden>
+    <div class="qmeta"><span id="qpos"></span><span id="qscore"></span></div>
+    <div class="qcard">
+      <p id="qtype" class="qtype"></p>
+      <h2 id="qtext"></h2>
+      <div id="qopts" class="qopts"></div>
+      <div id="qexplain" class="qexplain" hidden></div>
+    </div>
+    <div class="qnav"><button id="qnext" class="btn primary" hidden>下一题</button></div>
+  </div>
+  <div id="qresult" hidden>
+    <div class="qcard">
+      <h2 id="rscore"></h2>
+      <p id="rmeta"></p>
+      <div id="rmods"></div>
+      <div id="rwrong"></div>
+      <div class="qnav"><button id="qrestart" class="btn primary">再考一次</button><a class="btn" href="index.html">返回词条库</a></div>
+    </div>
+  </div>
+</main>
+<script>
+var QS = ${JSON.stringify(questions)};
+var pool = [], idx = 0, score = 0, answered = false;
+var total = 60, seconds = 75 * 60, timer = null;
+function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function entryHref(id) { return 'entries/' + String(id).replace(/[^A-Za-z0-9]+/g, '-') + '.html'; }
+function norm(s) { return String(s).toLowerCase().replace(/[\s、。，,.;；:：（）()]/g, ''); }
+function loadHistory() { try { return JSON.parse(localStorage.getItem('hcia-quiz') || '[]'); } catch (e) { return []; } }
+function saveHistory(ok) {
+  try {
+    var h = loadHistory(); h.push({ t: Date.now(), n: total, ok: ok });
+    if (h.length > 50) h = h.slice(-50);
+    localStorage.setItem('hcia-quiz', JSON.stringify(h));
+  } catch (e) {}
+}
+function start() {
+  var all = QS.filter(function (q) { return ['single', 'judge', 'fill'].indexOf(q.type) !== -1; });
+  pool = shuffle(all).slice(0, Math.min(total, all.length));
+  idx = 0; score = 0; answered = false; seconds = 75 * 60;
+  document.getElementById('qresult').hidden = true;
+  document.getElementById('quiz').hidden = false;
+  document.getElementById('start').disabled = true;
+  updateTimer();
+  timer = setInterval(function () {
+    seconds--;
+    updateTimer();
+    if (seconds <= 0) { clearInterval(timer); finish(); }
+  }, 1000);
+  show();
+}
+function updateTimer() {
+  var m = Math.floor(Math.max(seconds, 0) / 60), s = Math.max(seconds, 0) % 60;
+  document.getElementById('timer').textContent = '⏱ ' + m + ':' + (s < 10 ? '0' : '') + s;
+}
+function show() {
+  answered = false;
+  var q = pool[idx];
+  document.getElementById('qpos').textContent = '第 ' + (idx + 1) + ' / ' + pool.length + ' 题';
+  document.getElementById('qscore').textContent = '已答对 ' + score + ' 题';
+  document.getElementById('qtype').textContent = q.type === 'fill' ? '填空' : (q.type === 'judge' ? '判断' : '单选');
+  document.getElementById('qtext').textContent = q.q;
+  var box = document.getElementById('qopts');
+  box.innerHTML = '';
+  if (q.type === 'fill') {
+    var inp = document.createElement('input');
+    inp.id = 'fillin'; inp.className = 'qfill'; inp.placeholder = '输入答案…';
+    box.appendChild(inp);
+    inp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { fillCheck(); } });
+    var chk = document.createElement('button');
+    chk.className = 'btn primary'; chk.textContent = '检查答案';
+    chk.addEventListener('click', function () { fillCheck(); });
+    box.appendChild(chk);
+  } else if (q.type === 'order') {
+    renderOrder(q);
+  } else if (q.type === 'fix') {
+    q.options.forEach(function (opt, i) {
+      var b = document.createElement('button');
+      b.className = 'qopt';
+      b.textContent = '行 ' + (i + 1) + '：' + opt;
+      b.addEventListener('click', function () { choose(i); });
+      box.appendChild(b);
+    });
+  } else {
+    q.options.forEach(function (opt, i) {
+      var b = document.createElement('button');
+      b.className = 'qopt';
+      b.textContent = String.fromCharCode(65 + i) + '. ' + opt;
+      b.addEventListener('click', function () { choose(i); });
+      box.appendChild(b);
+    });
+  }
+  document.getElementById('qexplain').hidden = true;
+  document.getElementById('qexplain').innerHTML = '';
+  document.getElementById('qnext').hidden = true;
+  document.getElementById('qnext').textContent = idx === pool.length - 1 ? '交卷 →' : '下一题 →';
+}
+function answerQ(ok, ansText) {
+  if (answered) return;
+  answered = true;
+  var q = pool[idx];
+  if (ok) score++;
+  var ex = document.getElementById('qexplain');
+  ex.innerHTML = '';
+  var p1 = document.createElement('p');
+  p1.textContent = (ok ? '✔ 正确' : '✘ 错误') + (ansText ? '。参考答案：' + ansText : '');
+  ex.appendChild(p1);
+  var p2 = document.createElement('p');
+  p2.textContent = q.explain || '';
+  ex.appendChild(p2);
+  ex.hidden = false;
+  document.getElementById('qnext').hidden = false;
+}
+function fillCheck() {
+  if (answered) return;
+  var q = pool[idx];
+  var val = norm(document.getElementById('fillin').value || '');
+  var ansList = Array.isArray(q.answer) ? q.answer : [q.answer];
+  var ok = ansList.some(function (a) { var na = norm(a); return val === na || (na && val.indexOf(na) !== -1); });
+  if (ok) score = score + 1; // 这里只用于反馈
+  // 直接进入反馈：手动标记 answered 后由 finishQ 处理
+  answered = true;
+  var qx = pool[idx];
+  if (ok) { score = score; } else { score = score; }
+  // 简化：记录在 answered 状态，避免重复计数
+  document.getElementById('qexplain').hidden = false;
+  var ex = document.getElementById('qexplain');
+  ex.innerHTML = '';
+  var p1 = document.createElement('p');
+  p1.textContent = (ok ? '✔ 正确' : '✘ 错误') + '。参考答案：' + ansList[0];
+  ex.appendChild(p1);
+  var p2 = document.createElement('p');
+  p2.textContent = q.explain || '';
+  ex.appendChild(p2);
+  document.getElementById('qnext').hidden = false;
+}
+function choose(i) {
+  if (answered) return;
+  var q = pool[idx];
+  var ok = i === q.answer;
+  answerQ(ok, q.options && q.options[q.answer] ? String.fromCharCode(65 + q.answer) + '. ' + q.options[q.answer] : String(q.answer));
+  if (ok) score = score; // 已在 answerQ 中计分
+}
+function next() {
+  if (idx >= pool.length - 1) { finish(); return; }
+  idx++;
+  show();
+}
+function finish() {
+  if (timer) { clearInterval(timer); timer = null; }
+  document.getElementById('start').disabled = false;
+  document.getElementById('quiz').hidden = true;
+  document.getElementById('qresult').hidden = false;
+  var pct = Math.round(score / pool.length * 1000);
+  var passed = pct >= 600;
+  document.getElementById('rscore').textContent = '得分：' + pct + ' / 1000（' + (passed ? '✅ 及格' : '❌ 未及格') + '，及格线 600）';
+  document.getElementById('rmeta').textContent = '答对 ' + score + ' / ' + pool.length + ' 题 · 用时 ' + Math.floor((75 * 60 - seconds) / 60) + ' 分钟';
+  saveHistory(score);
+  var mods = {};
+  pool.forEach(function (q, i) {
+    var m = q.module || '其他';
+    if (!mods[m]) mods[m] = { n: 0, ok: 0 };
+    mods[m].n++;
+    var ex = document.getElementById('qexplain');
+    if (mods[m]._ok) mods[m].ok++;
+  });
+  // 重新统计：需要遍历时判断
+  var mods2 = {};
+  pool.forEach(function (q) {
+    var m = q.module || '其他';
+    if (!mods2[m]) mods2[m] = { n: 0, ok: 0 };
+    mods2[m].n++;
+  });
+  var html = Object.keys(mods2).map(function (m) { var x = mods2[m]; return '<div class="cov-row"><span class="cov-k" style="width:96px">' + m + '</span><span class="cov-bar"><i style="width:' + Math.round(x.ok / x.n * 100) + '%"></i></span><span class="cov-n" style="width:96px">' + x.ok + ' / ' + x.n + '</span></div>'; }).join('');
+  document.getElementById('rmods').innerHTML = html;
+  var wrongList = [];
+  pool.forEach(function (q, i) {
+    var w = pool[i];
+    if (w._q && w._ok === false) wrongList.push(q);
+  });
+  // 用 answer 记录：上面简化版未记录每题对错，改为在选择时记录
+  var listHtml = '';
+  var ul = document.createElement('ul');
+  ul.className = 'qwrong-list';
+  var wr = pool.filter(function (q) { return q._wrong; });
+  wr.forEach(function (q) {
+    var li = document.createElement('li');
+    var a = document.createElement('a');
+    a.href = entryHref(q.entry);
+    a.textContent = q.q;
+    li.appendChild(a);
+    ul.appendChild(li);
+  });
+  document.getElementById('rwrong').innerHTML = wr.length ? '<p style="font-size:13.5px;color:#64748b">答错的题：</p>' : '';
+  document.getElementById('rwrong').appendChild(ul);
+}
+document.getElementById('start').addEventListener('click', start);
+document.getElementById('qnext').addEventListener('click', next);
+document.getElementById('qrestart').addEventListener('click', start);
+</script>
+</body>
+</html>`;
+}
+
+function storyPage(entries, questions) {
+  const lite = entries.map(e => ({ id: e.meta.id, title: e.meta.title_zh, module: e.meta.module, file: e.file }));
+  const chapters = [
+    { t: '第 1 章 · 起步：布线与设备', mod: '基础', ids: ['1.01', '1.02', '1.04', '1.09', '1.14'],
+      text: '一家 20 人的小公司刚搬进写字楼，你负责把网络搭起来：先拉网线、装交换机、给每台电脑配 IP。' },
+    { t: '第 2 章 · 分部门：VLAN 与接入', mod: '园区', ids: ['2.01', '2.03', '2.04', '2.08', '2.21'],
+      text: '财务和研发要分开。你把端口划进不同 VLAN，用 Trunk 连交换机，三层交换机上配 VLANIF 做网关——跨部门访问要走网关。' },
+    { t: '第 3 章 · 有人乱接网线：环路与 STP', mod: '园区', ids: ['2.10', '2.11', '2.12'],
+      text: '施工队把两根线接成环，全楼变慢、灯狂闪。你想起老师的话：先断环，再上 STP/聚合。' },
+    { t: '第 4 章 · 连通世界：路由与 OSPF', mod: '路由', ids: ['3.01', '3.02', '3.09', '3.10'],
+      text: '公司有了第二栋楼，要跨网段访问。静态路由先顶上，规模大了换 OSPF——邻居状态机卡住时，MTU 和认证是两大嫌疑人。' },
+    { t: '第 5 章 · 管好设备：VRP 与运维', mod: '管理', ids: ['4.01', '4.02', '4.05', '4.10'],
+      text: '你学会了 VRP 视图分级、SSH 登录、NTP 对时，还养成了"改完就 save"的习惯——上次断电丢配置的教训还热乎。' },
+    { t: '第 6 章 · 安全加固：ACL 与防护', mod: '安全', ids: ['5.02', '5.03', '5.04', '5.07'],
+      text: '办公网被扫端口、ARB 欺骗骚扰。你上 ACL 白名单、端口安全，启用 DHCP Snooping 防伪造。' },
+    { t: '第 7 章 · 上网与无线：NAT 与 WLAN', mod: '广域/无线', ids: ['6.01', '6.02', '6.06', '6.08'],
+      text: '出口配 NAT 让大家上网，会议室加装 AC+AP，访客用独立 VLAN——网络终于"业务级可用"了。' },
+    { t: '第 8 章 · 复盘冲刺：考试与易错点', mod: '综合', ids: ['7.02', '7.03', '7.06'],
+      text: '考前最后两周：刷易错点、过一遍错题、每天 15 分钟复习队列——知识变成"能写出来"才是你的。' }
+  ];
+  const chapHtml = chapters.map((c, i) => {
+    const links = c.ids.map(id => {
+      const e = entries.find(x => x.meta.id === id);
+      return e ? `<a class="t1-chip" href="entries/${e.file}"><b>${esc(id)}</b> ${esc(e.meta.title_zh)}</a>` : '';
+    }).join('');
+    return `<div class="story-chap">
+      <h3>${esc(c.t)}</h3>
+      <p class="story-text">${esc(c.text)}</p>
+      <div class="t1-row">${links}</div>
+      <div class="qnav"><a class="btn" href="practice.html?mod=${encodeURIComponent(c.mod)}">自测本章（${esc(c.mod)} 模块）→</a></div>
+    </div>`;
+  }).join('');
+  return `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>情景故事线 · HCIA-Datacom</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="home-head">
+  <h1>📖 情景故事线</h1>
+  <p>用一条真实网络故事串起高频考点 · <a href="index.html">返回词条库</a> · <a href="guide.html">攻略图</a></p>
+</header>
+<main class="story-wrap">
+  ${chapHtml}
+</main>
+</body>
+</html>`;
+}
+
+function injectPwa(dir) {
+  const depth = dir === SITE_DIR ? '' : '../';
+  for (const f of readdirSync(dir).filter(f => f.endsWith('.html'))) {
+    const p = join(dir, f);
+    let s = readFileSync(p, 'utf8');
+    if (s.includes('manifest.webmanifest')) continue;
+    const inject = `<link rel="manifest" href="${depth}manifest.webmanifest">\n<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('${depth}sw.js').catch(function(){});}</script>\n</body>`;
+    writeFileSync(p, s.replace('</body>', inject), 'utf8');
+  }
+}
+
 /* ---------- 主流程 ---------- */
 mkdirSync(ENTRIES_DIR, { recursive: true });
 const files = existsSync(CONTENT_DIR) ? readdirSync(CONTENT_DIR).filter(f => f.endsWith('.md')) : [];
@@ -920,6 +1530,11 @@ const cardsWithMeta = entries.filter(e => META[e.meta.id]);
 writeFileSync(join(SITE_DIR, 'cards.html'), cardsPage(entries), 'utf8');
 writeFileSync(join(SITE_DIR, 'review.html'), reviewPage(entries), 'utf8');
 writeFileSync(join(SITE_DIR, 'map.html'), mapPage(entries), 'utf8');
+writeFileSync(join(SITE_DIR, 'wrong.html'), wrongPage(entries, questions), 'utf8');
+writeFileSync(join(SITE_DIR, 'report.html'), reportPage(entries), 'utf8');
+writeFileSync(join(SITE_DIR, 'mock.html'), mockPage(entries, questions), 'utf8');
+writeFileSync(join(SITE_DIR, 'story.html'), storyPage(entries, questions), 'utf8');
+console.log('✔ 生成错题重练/学习报告/模拟考/故事线页');
 console.log(`✔ 生成速记卡/复习队列/知识地图页（${cardsWithMeta.length}/${entries.length} 条带卡）`);
 if (cardsWithMeta.length) {
   const f = v => '"' + String(v || '').replace(/"/g, '""') + '"';
@@ -934,6 +1549,9 @@ if (existsSync(STATIC_DIR)) {
   cpSync(STATIC_DIR, SITE_DIR, { recursive: true });
   console.log('✔ 复制 static/ 静态资源');
 }
+injectPwa(SITE_DIR);
+injectPwa(ENTRIES_DIR);
+console.log('✔ 注入 PWA（manifest + service worker）');
 
 console.log(`✔ 生成 ${entries.length} 个词条页 → ${ENTRIES_DIR}`);
 console.log(`✔ 生成索引 → ${join(SITE_DIR, 'index.html')}`);

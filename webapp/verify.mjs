@@ -70,10 +70,16 @@ for (const qf of qFiles) {
   for (const q of qs) {
     if (qIds.has(q.id)) problems.push(`题库重复 id: ${q.id}`);
     qIds.add(q.id);
-    if (!['single', 'judge', 'fill'].includes(q.type)) problems.push(`${q.id}: 未知题型 ${q.type}`);
+    const knownTypes = ['single', 'judge', 'fill', 'order', 'fix'];
+    if (!knownTypes.includes(q.type)) problems.push(`${q.id}: 未知题型 ${q.type}`);
     if (q.type === 'fill') {
       const ans = q.answer;
       if (!ans || (Array.isArray(ans) ? ans.length === 0 : !String(ans).trim())) problems.push(`${q.id}: 填空题缺少 answer`);
+    } else if (q.type === 'order') {
+      if (!Array.isArray(q.options) || q.options.length < 2) problems.push(`${q.id}: order options 不足`);
+      if (!Array.isArray(q.answer) || q.answer.length !== q.options.length) problems.push(`${q.id}: order answer 长度不匹配`);
+      if (new Set(q.answer).size !== q.answer.length) problems.push(`${q.id}: order answer 有重复`);
+      if (q.answer.some(a => !Number.isInteger(a) || a < 0 || a >= q.options.length)) problems.push(`${q.id}: order answer 越界`);
     } else {
       if (!Array.isArray(q.options) || q.options.length < 2) problems.push(`${q.id}: 选择题 options 不足`);
       if (typeof q.answer !== 'number' || q.answer < 0 || q.answer >= q.options.length) problems.push(`${q.id}: answer 越界`);
