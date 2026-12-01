@@ -1,0 +1,12 @@
+[
+  { "id": "q151", "module": "路由", "type": "fill", "q": "OSPF 邻居卡在 ExStart 状态，最常见的原因是？（填：__ 不一致）", "answer": ["MTU 不一致", "MTU", "mtu 不一致", "mtu"], "explain": "ExStart 阶段交换 DD 报文，MTU 不一致时 DD 被丢弃，邻居卡在 ExStart。" },
+  { "id": "q152", "module": "园区", "type": "fill", "q": "华为 Trunk 口默认只允许哪个 VLAN 通过？", "answer": ["VLAN 1", "vlan1", "vlan 1", "VLAN1", "1"], "explain": "Trunk 默认只放行 VLAN 1，其他 VLAN 需要 port trunk allow-pass vlan 放行。" },
+  { "id": "q153", "module": "基础", "type": "fill", "q": "TCP 三次握手的第三个报文是？（填缩写）", "answer": ["ACK", "ack"], "explain": "第三次握手客户端发送 ACK（ack=y+1），连接进入 ESTABLISHED。" },
+  { "id": "q154", "module": "园区", "type": "fill", "q": "STP 中非根桥到根桥开销最小的端口称为？", "answer": ["根端口", "Root Port", "root port"], "explain": "根端口是每台非根桥上到根桥开销最小的端口，负责向根桥方向转发。" },
+  { "id": "q155", "module": "广域/无线", "type": "fill", "q": "NAT 出向改写地址后，回程报文靠什么还原目的地址？", "answer": ["会话表", "NAT 会话表", "转换表", "nat 会话表"], "explain": "回程报文命中 NAT 会话表项，把公网地址/端口还原成内网地址/端口。" },
+  { "id": "q156", "module": "路由", "type": "fill", "q": "浮动静态路由中，备份路由的优先级（preference）比主路由要更__？", "answer": ["大", "更大"], "explain": "优先级数值越小越优，所以备份路由要设更大的值（如 80 > 60），主路由失效才顶上。" },
+  { "id": "q157", "module": "园区", "type": "fill", "q": "链路聚合成员口显示什么状态表示正参与转发？（填英文）", "answer": ["Selected", "selected"], "explain": "成员口 Selected 表示已选中参与转发；Unselected 不转发，需查两端配置是否一致。" },
+  { "id": "q158", "module": "路由", "type": "fill", "q": "OSPF 中用于请求缺失 LSA 的报文是？", "answer": ["LSR", "lsr"], "explain": "LSR（Link State Request）请求缺失 LSA，对方用 LSU 应答，LSAck 确认。" },
+  { "id": "q159", "module": "安全", "type": "fill", "q": "ACL 中所有规则都未命中时，默认动作是？", "answer": ["permit", "放行"], "explain": "华为 ACL 未匹配任何规则时默认 permit；要拒绝必须显式写 deny 兜底。" },
+  { "id": "q160", "module": "园区", "type": "fill", "q": "跨 VLAN 通信时，首跳帧的目的 MAC 地址是谁的？", "answer": ["网关", "网关 MAC", "三层网关", "网关mac"], "explain": "首跳目的 MAC 是网关（VLANIF/单臂路由子接口）的 MAC，网关转发时才改写为最终目的 MAC。" }
+]

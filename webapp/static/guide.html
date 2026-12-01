@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>学习攻略图 · HCIA-Datacom</title>
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  body { background: #f1f5f9; }
+  .g-wrap { max-width: 980px; margin: 0 auto; padding: 24px 20px 60px; }
+  .g-head { display: flex; justify-content: space-between; align-items: center; }
+  .g-head h1 { font-size: 24px; margin: 0; }
+  .g-sub { color: #64748b; font-size: 13.5px; margin: 6px 0 18px; }
+  .g-sec { margin: 26px 0 10px; font-size: 18px; font-weight: 700; }
+  .g-sec small { color: #64748b; font-weight: 400; font-size: 12.5px; margin-left: 8px; }
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+  .g-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px; font-size: 13.5px; }
+  .g-card b { display: block; font-size: 14px; margin-bottom: 2px; }
+  .g-card .tag { font-size: 12px; color: #64748b; }
+  .stars { color: #f59e0b; letter-spacing: 1px; }
+  .tiers { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+  .tier { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 16px; }
+  .tier h3 { margin: 0 0 6px; font-size: 15px; }
+  .tier p { margin: 0; font-size: 13px; color: #334155; line-height: 1.7; }
+  .t1-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+  .t1-chip { border: 1px solid #bfdbfe; background: #eff6ff; color: #1e40af; border-radius: 999px; padding: 4px 12px; font-size: 13px; }
+  .t1-chip b { color: #1d4ed8; }
+  table.m { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden; font-size: 13px; }
+  table.m th, table.m td { border: 1px solid #e2e8f0; padding: 7px 10px; text-align: left; }
+  table.m th { background: #f8fafc; color: #475569; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; font-size: 12.5px; }
+  .legend span { border: 1px solid #e2e8f0; background: #fff; border-radius: 999px; padding: 3px 10px; }
+  .plan { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 18px; font-size: 13.5px; line-height: 2; }
+  .plan b { color: #1d4ed8; }
+</style>
+</head>
+<body>
+<div class="g-wrap">
+  <div class="g-head">
+    <h1>🗺️ 学习攻略图</h1>
+    <a class="btn" href="index.html">← 返回词条库</a>
+  </div>
+  <p class="g-sub">思路：先用最低成本的方式讲通（化），再看懂（视），手过一遍（做），推一遍（推），最后测+复。L5、L7 是人人都要的"基础餐"。</p>
+
+  <div class="g-sec">① 方案性价比评估 <small>★越多越先做</small></div>
+  <div class="card-grid">
+    <div class="g-card"><b>A0 速记卡</b><span class="stars">★★★★★</span><span class="tag">成本低 · 见效快 · 管"讲得通记得住"</span></div>
+    <div class="g-card"><b>A3 间隔复习队列</b><span class="stars">★★★★★</span><span class="tag">成本低 · 见效快 · 管"到点复习"</span></div>
+    <div class="g-card"><b>A4 生成式练习</b><span class="stars">★★★★☆</span><span class="tag">从"认出来"到"写出来"</span></div>
+    <div class="g-card"><b>A1 知识地图+覆盖</b><span class="stars">★★★★☆</span><span class="tag">全局查漏定位</span></div>
+    <div class="g-card"><b>A2 步进动画</b><span class="stars">★★★★</span><span class="tag">只做 5–8 条旗舰机制</span></div>
+    <div class="g-card"><b>A6 掌握度仪表盘</b><span class="stars">★★★☆</span><span class="tag">自我诊断 + 正反馈</span></div>
+    <div class="g-card"><b>A5 情景故事线</b><span class="stars">★★★</span><span class="tag">冲刺串讲用</span></div>
+    <div class="g-card"><b>A7 Anki 导出</b><span class="stars">★★☆</span><span class="tag">可选协同</span></div>
+  </div>
+
+  <div class="g-sec">② 学习方式工具箱 <small>7 种方式，组合使用</small></div>
+  <div class="legend">
+    <span><b>L1 化</b> 类比速记卡（生活映射+易混+口诀）</span>
+    <span><b>L2 视</b> 动画/图解（看流程看状态）</span>
+    <span><b>L3 做</b> 动手实验（eNSP 敲一遍）</span>
+    <span><b>L4 推</b> 推理链（现象→根因）</span>
+    <span><b>L5 测</b> 检索练习（填空/遮挡/选择）</span>
+    <span><b>L6 图</b> 知识地图（点与点的关系）</span>
+    <span><b>L7 复</b> 间隔复习队列（1/3/7/15/30 天）</span>
+  </div>
+
+  <div class="g-sec">③ 类型 × 方式匹配 <small>决定每条词条怎么学</small></div>
+  <table class="m">
+    <tr><th>类型</th><th>主菜</th><th>配菜</th><th>一句话</th></tr>
+    <tr><td>A 概念类</td><td>L1 化</td><td>L5 测 + L6 图</td><td>概念要靠生活经验"挂住"</td></tr>
+    <tr><td>B 机制类</td><td>L2 视</td><td>L1 化 + L5 测</td><td>流程/状态机要"看见"才记得</td></tr>
+    <tr><td>C 配置类</td><td>L3 做</td><td>L5 测 + L1 化</td><td>手过一遍 = 肌肉记忆</td></tr>
+    <tr><td>D 排障类</td><td>L4 推</td><td>L2 视 + L5 测</td><td>练"现象→根因"思维</td></tr>
+    <tr><td>F 案例类</td><td>L6 图 + L4 推</td><td>L5 测</td><td>地图把案例串成网</td></tr>
+    <tr><td>G 冲刺类</td><td>L5 测 + L7 复</td><td>L6 图</td><td>考前只刷题+到期卡</td></tr>
+  </table>
+
+  <div class="g-sec">④ T1 十条样板（本周攻坚） <small>先做这 10 条验收方法</small></div>
+  <div class="t1-row">
+    <span class="t1-chip"><b>1.11</b> TCP 握手 · 化+视+测</span>
+    <span class="t1-chip"><b>2.04</b> Trunk 标签 · 化+视+做</span>
+    <span class="t1-chip"><b>2.06</b> VLAN 间通信 · 视+推</span>
+    <span class="t1-chip"><b>2.10</b> 环路风暴 · 视+推+测</span>
+    <span class="t1-chip"><b>2.11</b> STP 选举 · 化+视+测</span>
+    <span class="t1-chip"><b>2.14</b> 链路聚合 · 化+视+做</span>
+    <span class="t1-chip"><b>3.08</b> OSPF 报文 · 视+测</span>
+    <span class="t1-chip"><b>3.09</b> OSPF 状态机 · 化+视+测</span>
+    <span class="t1-chip"><b>5.03</b> ACL 配置 · 化+视+做</span>
+    <span class="t1-chip"><b>6.01</b> NAT 原理 · 化+视+推</span>
+  </div>
+  <p class="g-sub">验收标准：升级后这批考点自测正确率 +10 个百分点、闪卡回忆成功率 ≥80%、不翻原文能讲清楚。</p>
+
+  <div class="g-sec">⑤ 8 周攻略节奏</div>
+  <div class="plan">
+    <b>第 1 周</b>：T1 十条 —— 每条补"类比 + 口诀 + 易混表"，动画改步进，配生成题 → 速记卡 10 张<br>
+    <b>第 2 周</b>：T2（约 35 条配置/排障类）—— 实验清单 + 填空练习；上线复习队列<br>
+    <b>第 3 周</b>：T3 剩余 + 知识地图 + 考纲覆盖率页<br>
+    <b>第 4 周起</b>：每日 15 分钟固定动作 —— 复习队列（晨）+ 新卡 2–3 张（学）+ 检索练习 10 题（晚）
+  </div>
+
+  <div class="g-sec">⑥ 一句话速记 <small>按类型直接抄作业</small></div>
+  <div class="plan">
+    <b>概念类</b>：化（一句话类比）+ 测（填空卡）+ 图（挂到模块图）<br>
+    <b>机制类</b>：视（动画/图解）+ 化（口诀记流程）+ 测（排序/流程题）<br>
+    <b>配置类</b>：做（eNSP 敲一遍）+ 测（配置纠错题）<br>
+    <b>排障类</b>：推（现象→根因推理链）+ 测（情景选择题）<br>
+    <b>冲刺</b>：测 + 复（只刷题和到期卡，不学新东西）
+  </div>
+</div>
+</body>
+</html>

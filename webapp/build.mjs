@@ -2,7 +2,7 @@
 // 用法：node build.mjs
 // 读 content/*.md → 生成 site/index.html + site/entries/*.html
 // 注意：site/assets/style.css 是静态资产，不由本脚本生成（直接改它即可）
-import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync, cpSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -10,6 +10,10 @@ const ROOT = dirname(fileURLToPath(import.meta.url));
 const CONTENT_DIR = join(ROOT, 'content');
 const SITE_DIR = join(ROOT, 'site');
 const ENTRIES_DIR = join(SITE_DIR, 'entries');
+const STATIC_DIR = join(ROOT, 'static');
+
+const META_FILE = join(ROOT, 'meta.json');
+const META = existsSync(META_FILE) ? JSON.parse(readFileSync(META_FILE, 'utf8')) : {};
 
 /* ---------- 工具 ---------- */
 function esc(s) {
@@ -152,6 +156,16 @@ function chipHtml(meta) {
 
 function entryPage(meta, zhHtml, enHtml) {
   const title = meta.title_zh || meta.id || '词条';
+  const qc = META[meta.id] || {};
+  const cardHtml = (qc.analogy || qc.mnemonic || qc.trap) ? `
+  <section class="quick-card">
+    <div class="qc-h">⚡ 速记卡</div>
+    <ul class="qc-list">
+      ${qc.analogy ? `<li><b>一句话类比</b>：${esc(qc.analogy)}</li>` : ''}
+      ${qc.mnemonic ? `<li><b>记忆口诀</b>：${esc(qc.mnemonic)}</li>` : ''}
+      ${qc.trap ? `<li><b>易混对比</b>：${esc(qc.trap)}</li>` : ''}
+    </ul>
+  </section>` : '';
   return `<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -170,6 +184,7 @@ function entryPage(meta, zhHtml, enHtml) {
   <h1 class="entry-title">${esc(title)}</h1>
   <p class="entry-en-title">${esc(meta.title_en || '')}</p>
   <div class="chips">${chipHtml(meta)}</div>
+  ${cardHtml}
   <div class="langbar" role="tablist">
     <button class="on" data-lang="zh" role="tab">中文</button>
     <button data-lang="en" role="tab"${enHtml ? '' : ' disabled'}>English</button>
@@ -243,6 +258,10 @@ function indexPage(entries) {
   <select id="mod"><option value="">全部模块</option>${mods.map(m => `<option>${esc(m)}</option>`).join('')}</select>
   <select id="pri"><option value="">全部优先级</option><option>P0</option><option>P1</option></select>
   <select id="exam"><option value="">全部考纲</option>${exams.map(x => `<option>${esc(x)}</option>`).join('')}</select>
+  <a class="btn" href="guide.html">攻略图</a>
+  <a class="btn" href="cards.html">速记卡</a>
+  <a class="btn" href="review.html">复习队列</a>
+  <a class="btn" href="map.html">知识地图</a>
   <a class="btn" href="practice.html">自测模式</a>
   <button id="flashbtn" class="btn">闪卡模式</button>
   <button id="wrongbtn" class="btn">只看错题</button>
@@ -439,13 +458,26 @@ function show() {
   document.getElementById('qtext').textContent = q.q;
   var box = document.getElementById('qopts');
   box.innerHTML = '';
-  q.options.forEach(function (opt, i) {
-    var b = document.createElement('button');
-    b.className = 'qopt';
-    b.textContent = String.fromCharCode(65 + i) + '. ' + opt;
-    b.addEventListener('click', function () { choose(i); });
-    box.appendChild(b);
-  });
+  if (q.type === 'fill') {
+    var inp = document.createElement('input');
+    inp.id = 'fillin';
+    inp.className = 'qfill';
+    inp.placeholder = '输入答案（中文/英文均可）…';
+    box.appendChild(inp);
+    var chk = document.createElement('button');
+    chk.className = 'btn primary';
+    chk.textContent = '检查答案';
+    chk.addEventListener('click', function () { fillCheck(); });
+    box.appendChild(chk);
+  } else {
+    q.options.forEach(function (opt, i) {
+      var b = document.createElement('button');
+      b.className = 'qopt';
+      b.textContent = String.fromCharCode(65 + i) + '. ' + opt;
+      b.addEventListener('click', function () { choose(i); });
+      box.appendChild(b);
+    });
+  }
   var ex = document.getElementById('qexplain');
   ex.hidden = true; ex.innerHTML = '';
   var nx = document.getElementById('qnext');
@@ -472,6 +504,34 @@ function choose(i) {
   ex.appendChild(p1);
   var p2 = document.createElement('p');
   p2.textContent = q.explain;
+  ex.appendChild(p2);
+  if (q.entry) {
+    var a = document.createElement('a');
+    a.href = entryHref(q.entry);
+    a.textContent = '查看词条解析 →';
+    ex.appendChild(a);
+  }
+  ex.hidden = false;
+  document.getElementById('qnext').hidden = false;
+}
+function fillCheck() {
+  if (answered) return;
+  answered = true;
+  var q = pool[idx];
+  var val = (document.getElementById('fillin').value || '').trim().toLowerCase();
+  var ansList = Array.isArray(q.answer) ? q.answer : [q.answer];
+  var accepted = ansList.map(function (a) { return String(a).trim().toLowerCase(); });
+  var ok = accepted.indexOf(val) !== -1;
+  if (ok) { score++; } else { wrong.push(q); addWrong(q.entry); }
+  var inp = document.getElementById('fillin');
+  if (inp) { inp.disabled = true; }
+  var ex = document.getElementById('qexplain');
+  ex.innerHTML = '';
+  var p1 = document.createElement('p');
+  p1.textContent = (ok ? '✔ 回答正确。' : '✘ 回答错误。') + ' 参考答案：' + ansList[0];
+  ex.appendChild(p1);
+  var p2 = document.createElement('p');
+  p2.textContent = q.explain || '';
   ex.appendChild(p2);
   if (q.entry) {
     var a = document.createElement('a');
@@ -518,6 +578,245 @@ document.getElementById('qrestart').addEventListener('click', start);
 </html>`;
 }
 
+function cardsPage(entries) {
+  const rows = entries.filter(e => META[e.meta.id]).map(e => {
+    const qc = META[e.meta.id];
+    return {
+      id: e.meta.id, title: e.meta.title_zh, module: e.meta.module, file: e.file,
+      analogy: qc.analogy || '', mnemonic: qc.mnemonic || '', trap: qc.trap || '',
+    };
+  });
+  const mods = [...new Set(rows.map(r => r.module))];
+  return `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>速记卡 · HCIA-Datacom</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="home-head">
+  <h1>⚡ 速记卡</h1>
+  <p>每张卡：一句话类比 + 记忆口诀 + 易混对比 · 共 <b id="count">${rows.length}</b> 张 · <a href="review.html">去复习队列 →</a></p>
+</header>
+<div class="toolbar">
+  <input id="q" type="search" placeholder="搜索：编号 / 词条 / 关键词…" autocomplete="off">
+  <select id="mod"><option value="">全部模块</option>${mods.map(m => `<option>${esc(m)}</option>`).join('')}</select>
+  <a class="btn" href="index.html">← 返回词条库</a>
+</div>
+<main>
+  <div id="grid" class="cards-grid"></div>
+  <p id="empty" hidden>没有匹配的卡。</p>
+</main>
+<script>
+var CARDS = ${JSON.stringify(rows)};
+function esc2(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function render() {
+  var q = document.getElementById('q').value.trim().toLowerCase();
+  var mod = document.getElementById('mod').value;
+  var grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  var n = 0;
+  CARDS.forEach(function (c) {
+    if (mod && c.module !== mod) return;
+    var hay = (c.id + ' ' + c.title + ' ' + c.analogy + ' ' + c.mnemonic + ' ' + c.trap).toLowerCase();
+    if (q && hay.indexOf(q) === -1) return;
+    n++;
+    var d = document.createElement('div');
+    d.className = 'g-card';
+    var h = document.createElement('div');
+    h.className = 'g-card-h';
+    var a = document.createElement('a');
+    a.href = 'entries/' + c.file;
+    a.textContent = c.id + ' · ' + c.title;
+    h.appendChild(a);
+    d.appendChild(h);
+    var m = document.createElement('div');
+    m.className = 'g-card-m';
+    m.textContent = c.module;
+    d.appendChild(m);
+    [['类比', c.analogy], ['口诀', c.mnemonic], ['易混', c.trap]].forEach(function (p) {
+      if (!p[1]) return;
+      var el = document.createElement('p');
+      el.className = 'g-card-t';
+      el.innerHTML = '<b>' + p[0] + '</b>：' + esc2(p[1]);
+      d.appendChild(el);
+    });
+    grid.appendChild(d);
+  });
+  document.getElementById('count').textContent = n;
+  document.getElementById('empty').hidden = n !== 0;
+}
+['q', 'mod'].forEach(function (id) {
+  var el = document.getElementById(id);
+  el.addEventListener('input', render);
+  el.addEventListener('change', render);
+});
+render();
+</script>
+</body>
+</html>`;
+}
+
+function reviewPage(entries) {
+  const cards = entries.filter(e => META[e.meta.id]).map(e => {
+    const qc = META[e.meta.id];
+    return {
+      id: e.meta.id, title: e.meta.title_zh, module: e.meta.module, file: e.file,
+      analogy: qc.analogy || '', mnemonic: qc.mnemonic || '', trap: qc.trap || '',
+      entryHref: 'entries/' + e.file,
+    };
+  });
+  return `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>复习队列 · HCIA-Datacom</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="quiz-page">
+<header class="home-head">
+  <h1>🔁 复习队列</h1>
+  <p>今日到期 <b id="due">0</b> 张 · 已复习 <b id="donen">0</b> 张 · 间隔 1/3/7/15/30/60 天</p>
+</header>
+<main>
+  <div id="review" hidden>
+    <div class="qcard">
+      <p class="qtype" id="r-mod"></p>
+      <h2 id="r-title"></h2>
+      <p class="r-hint">先在心里回忆：类比是什么？口诀是什么？易混点是什么？</p>
+      <div id="r-answer" class="r-answer" hidden></div>
+      <div class="fc-actions">
+        <button id="r-show" class="btn primary">显示答案</button>
+      </div>
+      <div class="fc-actions" id="r-btns" hidden>
+        <button id="r-good" class="btn primary">✅ 记住了（升级）</button>
+        <button id="r-bad" class="warnbtn">❌ 没记住（降级）</button>
+      </div>
+      <div class="qnav"><a class="btn" id="r-link" href="index.html">打开词条 →</a></div>
+    </div>
+  </div>
+  <div id="alldone" hidden>
+    <div class="qcard">
+      <h2>🎉 今日复习完成！</h2>
+      <p>共复习 <b id="done2">0</b> 张。明天的到期卡会自动出现在这里。</p>
+      <div class="qnav"><a class="btn" href="index.html">返回词条库</a><a class="btn" href="practice.html">去自测</a></div>
+    </div>
+  </div>
+</main>
+<script>
+var CARDS = ${JSON.stringify(cards)};
+var KEY = 'hcia-srs';
+var INTERVALS = [1, 3, 7, 15, 30, 60];
+var queue = [];
+var doneCount = 0;
+var idx = 0;
+function esc2(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function load() { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } }
+function save(s) { localStorage.setItem(KEY, JSON.stringify(s)); }
+function todayStr() { var d = new Date(); return d.toISOString().slice(0, 10); }
+function addDays(n) { var d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }
+function dueList() {
+  var s = load(); var t = todayStr(); var out = [];
+  CARDS.forEach(function (c) { var r = s[c.id]; if (!r || r.due <= t) out.push(c); });
+  return out;
+}
+function show() {
+  if (idx >= queue.length) { finish(); return; }
+  var c = queue[idx];
+  document.getElementById('review').hidden = false;
+  document.getElementById('alldone').hidden = true;
+  document.getElementById('r-mod').textContent = c.module + ' · ' + c.id;
+  document.getElementById('r-title').textContent = c.title;
+  var ans = document.getElementById('r-answer');
+  ans.innerHTML = '';
+  [['类比', c.analogy], ['口诀', c.mnemonic], ['易混', c.trap]].forEach(function (p) {
+    if (!p[1]) return;
+    var el = document.createElement('p');
+    el.innerHTML = '<b>' + p[0] + '</b>：' + esc2(p[1]);
+    ans.appendChild(el);
+  });
+  ans.hidden = true;
+  document.getElementById('r-show').hidden = false;
+  document.getElementById('r-btns').hidden = true;
+  document.getElementById('r-link').href = c.entryHref;
+  document.getElementById('due').textContent = queue.length - idx;
+  document.getElementById('donen').textContent = doneCount;
+}
+function mark(ok) {
+  var c = queue[idx];
+  var s = load();
+  var r = s[c.id] || { level: 0, due: todayStr() };
+  if (ok) {
+    r.level = Math.min((r.level || 0) + 1, INTERVALS.length);
+    r.due = addDays(INTERVALS[Math.min(r.level - 1, INTERVALS.length - 1)]);
+  } else {
+    r.level = 0;
+    r.due = todayStr();
+  }
+  s[c.id] = r;
+  save(s);
+  doneCount++;
+  idx++;
+  show();
+}
+function finish() {
+  document.getElementById('review').hidden = true;
+  document.getElementById('alldone').hidden = false;
+  document.getElementById('done2').textContent = doneCount;
+}
+document.getElementById('r-show').addEventListener('click', function () {
+  document.getElementById('r-answer').hidden = false;
+  this.hidden = true;
+  document.getElementById('r-btns').hidden = false;
+});
+document.getElementById('r-good').addEventListener('click', function () { mark(true); });
+document.getElementById('r-bad').addEventListener('click', function () { mark(false); });
+queue = dueList();
+if (queue.length === 0) { finish(); } else { show(); }
+</script>
+</body>
+</html>`;
+}
+
+function mapPage(entries) {
+  const MODULES = ['基础', '园区', '路由', '管理', '安全', '广域/无线', '综合'];
+  const modData = MODULES.map(m => ({ m, items: entries.filter(e => e.meta.module === m) })).filter(x => x.items.length);
+  const counts = {};
+  entries.forEach(e => { const k = e.meta.exam_ref || '其他'; counts[k] = (counts[k] || 0) + 1; });
+  const sorted = Object.keys(counts).sort((a, b) => (parseFloat(a) || 0) - (parseFloat(b) || 0));
+  const max = Math.max(...Object.values(counts), 1);
+  const bars = sorted.map(k => `<div class="cov-row"><span class="cov-k">${esc(k)}</span><span class="cov-bar"><i style="width:${Math.round(counts[k] / max * 100)}%"></i></span><span class="cov-n">${counts[k]} 条</span></div>`).join('');
+  const modHtml = modData.map(x => `
+    <div class="map-mod">
+      <div class="map-mod-h">${esc(x.m)}<span>${x.items.length} 条</span></div>
+      <div class="map-links">${x.items.map(e => `<a href="entries/${e.file}">${esc(e.meta.id)} ${esc(e.meta.title_zh)}</a>`).join('')}</div>
+    </div>`).join('');
+  return `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>知识地图 · HCIA-Datacom</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="home-head">
+  <h1>🗺️ 知识地图</h1>
+  <p>按模块看全局 · 按考纲节看覆盖密度 · 点击直达词条</p>
+</header>
+<main>
+  <div class="map-grid">${modHtml}</div>
+  <h2 class="map-sec">考纲覆盖热力（词条数 / 考纲节）</h2>
+  <div class="cov-grid">${bars}</div>
+  <p class="map-note">覆盖较少的考纲节 = 薄弱区，优先补词条 / 做题。返回 <a href="index.html">词条库</a> 可按模块筛选。</p>
+</main>
+</body>
+</html>`;
+}
+
 /* ---------- 主流程 ---------- */
 mkdirSync(ENTRIES_DIR, { recursive: true });
 const files = existsSync(CONTENT_DIR) ? readdirSync(CONTENT_DIR).filter(f => f.endsWith('.md')) : [];
@@ -559,6 +858,25 @@ for (const qf of QUESTION_FILES) {
 if (questions.length) {
   writeFileSync(join(SITE_DIR, 'practice.html'), practicePage(questions), 'utf8');
   console.log(`✔ 生成自测页 (${questions.length} 题) → ${join(SITE_DIR, 'practice.html')}`);
+}
+
+const cardsWithMeta = entries.filter(e => META[e.meta.id]);
+writeFileSync(join(SITE_DIR, 'cards.html'), cardsPage(entries), 'utf8');
+writeFileSync(join(SITE_DIR, 'review.html'), reviewPage(entries), 'utf8');
+writeFileSync(join(SITE_DIR, 'map.html'), mapPage(entries), 'utf8');
+console.log(`✔ 生成速记卡/复习队列/知识地图页（${cardsWithMeta.length}/${entries.length} 条带卡）`);
+if (cardsWithMeta.length) {
+  const f = v => '"' + String(v || '').replace(/"/g, '""') + '"';
+  const csv = ['id,module,title_zh,analogy,mnemonic,trap'].concat(entries.map(e => {
+    const qc = META[e.meta.id] || {};
+    return [f(e.meta.id), f(e.meta.module), f(e.meta.title_zh), f(qc.analogy), f(qc.mnemonic), f(qc.trap)].join(',');
+  })).join('\n');
+  writeFileSync(join(SITE_DIR, 'cards.csv'), csv, 'utf8');
+  console.log('✔ 生成 cards.csv（可导入 Anki）');
+}
+if (existsSync(STATIC_DIR)) {
+  cpSync(STATIC_DIR, SITE_DIR, { recursive: true });
+  console.log('✔ 复制 static/ 静态资源');
 }
 
 console.log(`✔ 生成 ${entries.length} 个词条页 → ${ENTRIES_DIR}`);
