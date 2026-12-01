@@ -226,6 +226,7 @@ function entryPage(meta, zhHtml, enHtml) {
   sync();
 })();
 </script>
+<script src="../assets/stepper.js"></script>
 </body>
 </html>`;
 }
