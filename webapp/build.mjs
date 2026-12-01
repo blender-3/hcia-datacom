@@ -1178,6 +1178,7 @@ var rank = Object.keys(modStats).map(function (m) { var x = modStats[m]; return 
 var statsHtml = [
   ['总词条', ENTRIES.length], ['已掌握(≥L4)', mastered], ['今日到期', due],
   ['连续复习', (streak.days || 0) + ' 天'], ['错题本', wrong.length],
+  ['模拟考最高', (function () { var mb = parse('hcia-mock-best', '{"best":0,"n":0}'); return mb.best ? mb.best + ' / 1000' : '—'; })()],
   ['最近自测', quiz.length ? (quiz[quiz.length - 1].ok + ' / ' + quiz[quiz.length - 1].n) : '—']
 ].map(function (s) { return '<div class="rep-card"><b>' + s[1] + '</b><span>' + s[0] + '</span></div>'; }).join('');
 document.getElementById('stats').innerHTML = statsHtml;
@@ -1233,6 +1234,7 @@ function mockPage(entries, questions) {
     <div class="qcard">
       <h2 id="rscore"></h2>
       <p id="rmeta"></p>
+      <p id="best" class="map-note" style="margin:4px 0 10px"></p>
       <div id="rmods"></div>
       <div id="rwrong"></div>
       <div class="qnav"><button id="qrestart" class="btn primary">再考一次</button><a class="btn" href="index.html">返回词条库</a></div>
@@ -1376,6 +1378,12 @@ function finish() {
   document.getElementById('rscore').textContent = '得分：' + pct + ' / 1000（' + (passed ? '✅ 及格' : '❌ 未及格') + '，及格线 600）';
   document.getElementById('rmeta').textContent = '答对 ' + score + ' / ' + pool.length + ' 题 · 用时 ' + Math.floor((75 * 60 - seconds) / 60) + ' 分钟';
   saveHistory(score);
+  var bestSt = { best: 0, n: 0 };
+  try { bestSt = JSON.parse(localStorage.getItem('hcia-mock-best') || '{"best":0,"n":0}'); } catch (e) { bestSt = { best: 0, n: 0 }; }
+  bestSt.n = (bestSt.n || 0) + 1;
+  if (pct > (bestSt.best || 0)) { bestSt.best = pct; }
+  localStorage.setItem('hcia-mock-best', JSON.stringify(bestSt));
+  document.getElementById('best').textContent = '🏆 历史最高：' + bestSt.best + ' / 1000 · 累计 ' + bestSt.n + ' 次';
   var mods = {};
   pool.forEach(function (q, i) {
     var m = q.module || '其他';
