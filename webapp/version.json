@@ -1,0 +1,8 @@
+{
+  "exam": "HCIA-Datacom",
+  "examCode": "H12-811",
+  "version": "2026.1",
+  "checked": "2026-12-01",
+  "source": "https://e.huawei.com/cn/talent/cert/",
+  "note": "考纲每年迭代，建议每半年对照官网核对一次；verify.mjs 会在超过 180 天时提醒。"
+}

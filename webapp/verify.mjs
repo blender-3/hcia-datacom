@@ -89,6 +89,18 @@ for (const qf of qFiles) {
 }
 console.log(`✔ 题库校验：${qIds.size} 题（${qFiles.join(', ')}）`);
 
+// ---- 考纲版本跟踪 ----
+const VERSION_FILE = join(ROOT, 'version.json');
+if (existsSync(VERSION_FILE)) {
+  const v = JSON.parse(readFileSync(VERSION_FILE, 'utf8'));
+  console.log(`✔ 考纲版本：v${v.version}（核对日期 ${v.checked}）`);
+  const checked = new Date(v.checked);
+  const ageDays = Math.floor((Date.now() - checked.getTime()) / 86400000);
+  if (ageDays > 180) console.log(`⚠ 考纲核对已超过 ${ageDays} 天，建议对照官网复查（${v.source || ''}）`);
+} else {
+  problems.push('缺少 version.json（考纲版本跟踪）');
+}
+
 if (problems.length) {
   console.log(`\n格式问题 ${problems.length} 项:`);
   for (const p of problems) console.log('  - ' + p);

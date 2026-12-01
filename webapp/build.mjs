@@ -14,6 +14,8 @@ const STATIC_DIR = join(ROOT, 'static');
 
 const META_FILE = join(ROOT, 'meta.json');
 const META = existsSync(META_FILE) ? JSON.parse(readFileSync(META_FILE, 'utf8')) : {};
+const VERSION_FILE = join(ROOT, 'version.json');
+const VERSION = existsSync(VERSION_FILE) ? JSON.parse(readFileSync(VERSION_FILE, 'utf8')) : {};
 
 /* ---------- 工具 ---------- */
 function esc(s) {
@@ -256,7 +258,7 @@ function indexPage(entries) {
 <body>
 <header class="home-head">
   <h1>HCIA-Datacom 复习词条库</h1>
-  <p>个人学习 / 考前复习 · 共 <b id="count">${data.length}</b> 条 · 纯静态页，双击打开即用</p>
+  <p>个人学习 / 考前复习 · 共 <b id="count">${data.length}</b> 条 · 考纲 v${esc(VERSION.version || '—')}（核对 ${esc(VERSION.checked || '—')}）· 纯静态页，双击打开即用</p>
 </header>
 <div class="toolbar">
   <input id="q" type="search" placeholder="搜索：编号 / 词条 / 关键词…" autocomplete="off">
