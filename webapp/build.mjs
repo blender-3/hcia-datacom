@@ -266,6 +266,7 @@ function indexPage(entries) {
   <select id="pri"><option value="">全部优先级</option><option>P0</option><option>P1</option></select>
   <select id="exam"><option value="">全部考纲</option>${exams.map(x => `<option>${esc(x)}</option>`).join('')}</select>
   <a class="btn" href="guide.html">攻略图</a>
+  <a class="btn" href="mindmap.html">思维导图</a>
   <a class="btn" href="cards.html">速记卡</a>
   <a class="btn" href="review.html">复习队列<span id="duebadge"></span></a>
   <a class="btn" href="wrong.html">错题重练</a>
@@ -1493,6 +1494,109 @@ function injectPwa(dir) {
   }
 }
 
+function mindmapPage(entries) {
+  const byId = new Map(entries.map(e => [e.meta.id, e]));
+  const MODULES = [
+    { name: '基础', color: '#93c5fd', groups: [
+      { t: '网络模型与协议栈', ids: ['1.01', '1.02', '1.03'] },
+      { t: '以太网与交换', ids: ['1.04', '1.05', '1.06', '1.07', '1.08'] },
+      { t: '介质与转发', ids: ['1.09', '1.10'] },
+      { t: 'TCP/IP 与可靠性', ids: ['1.11', '1.12', '1.13'] },
+      { t: 'IP 编址', ids: ['1.14', '1.15', '1.16', '1.19'] },
+      { t: '解析与诊断', ids: ['1.17', '1.18'] },
+      { t: '综合案例', ids: ['1.20'] },
+    ] },
+    { name: '园区', color: '#86efac', groups: [
+      { t: 'VLAN 基础', ids: ['2.01', '2.02', '2.03', '2.04', '2.05'] },
+      { t: '跨 VLAN 互通', ids: ['2.06', '2.07', '2.08'] },
+      { t: '二层转发与可靠性', ids: ['2.09', '2.10', '2.11', '2.12', '2.13'] },
+      { t: '链路冗余与聚合', ids: ['2.14', '2.15', '2.16'] },
+      { t: '接入控制', ids: ['2.17', '2.18'] },
+      { t: '规划与案例', ids: ['2.19', '2.20', '2.21'] },
+    ] },
+    { name: '路由', color: '#fcd34d', groups: [
+      { t: '路由基础', ids: ['3.01', '3.02', '3.03', '3.04', '3.05'] },
+      { t: 'RIP', ids: ['3.06', '3.07'] },
+      { t: 'OSPF 核心', ids: ['3.08', '3.09', '3.10', '3.11', '3.12', '3.13'] },
+      { t: '路由优化', ids: ['3.14', '3.15', '3.16'] },
+      { t: '对比与排障', ids: ['3.17', '3.18', '3.19', '3.20', '3.21', '3.22'] },
+    ] },
+    { name: '管理', color: '#c4b5fd', groups: [
+      { t: '基础操作', ids: ['4.01', '4.02', '4.03'] },
+      { t: '运维工具', ids: ['4.04', '4.05', '4.06'] },
+      { t: '排障与维护', ids: ['4.07', '4.08', '4.09', '4.10'] },
+    ] },
+    { name: '安全', color: '#fca5a5', groups: [
+      { t: '安全基础', ids: ['5.01', '5.05', '5.06', '5.08'] },
+      { t: '访问控制', ids: ['5.02', '5.03', '5.04', '5.07'] },
+    ] },
+    { name: '广域/无线', color: '#7dd3fc', groups: [
+      { t: '广域网', ids: ['6.01', '6.02', '6.03', '6.04', '6.05'] },
+      { t: 'WLAN', ids: ['6.06', '6.07', '6.08'] },
+    ] },
+    { name: '综合', color: '#f9a8d4', groups: [
+      { t: '案例与应试', ids: ['7.01', '7.02', '7.03', '7.04', '7.05', '7.06'] },
+    ] },
+  ];
+  const mods = MODULES.map(m => {
+    const cards = m.groups.map(g => {
+      const links = g.ids.map(id => {
+        const e = byId.get(id);
+        return e ? `<a href="entries/${e.file}" title="${esc(e.meta.title_en || '')}">${esc(id)} ${esc(e.meta.title_zh)}</a>` : '';
+      }).join('');
+      return `<div class="mm-group"><div class="mm-g">${esc(g.t)}</div><div class="mm-items">${links}</div></div>`;
+    }).join('');
+    const count = m.groups.reduce((n, g) => n + g.ids.length, 0);
+    return `<div class="mm-card"><div class="mm-title"><span style="color:inherit">${esc(m.name)}模块</span><span>${count} 条</span></div>${cards}</div>`;
+  }).join('');
+  return `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>思维导图 · HCIA-Datacom</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="home-head">
+  <h1>🧭 思维导图 · 学习路径</h1>
+  <p>按模块看全局、点开即学 · <a href="index.html">返回词条库</a> · <a href="guide.html">攻略图</a></p>
+</header>
+<main class="mm-wrap">
+  <div class="map-path">基础 → 园区 → 路由 → 管理 → 安全 → 广域/无线 → 综合</div>
+
+  <div class="mm-day">
+    <b>🚀 今天就开始（Day 1 · 约 60–90 分钟）</b><br>
+    ① 读 <b>1.01–1.10</b>（基础前 10 条）：每读一条，先看顶部 ⚡ 速记卡（类比/口诀/易混）；<br>
+    ② 去「速记卡墙」把 1.01–1.10 的卡过一遍（遮住答案回忆）；<br>
+    ③ 做 <a href="practice.html?mod=基础">基础模块自测</a> 10 题（错题自动进错题本+复习队列）；<br>
+    ④ 睡前合上页面，对着思维导图口述这 10 个点——说不出的当明天复习队列重点。
+  </div>
+
+  <div class="mm-grid">${mods}</div>
+
+  <h2 class="map-sec" style="margin-top:26px">6 周速学表 <small>（可压缩，越早学完越早考）</small></h2>
+  <table class="mm-plan">
+    <tr><th>周</th><th>模块</th><th>每日动作</th></tr>
+    <tr><td>W1</td><td>基础（20 条）</td><td>每天 3–4 条词条 + 速记卡 + 自测 10 题 + 复习队列</td></tr>
+    <tr><td>W2</td><td>园区（21 条）</td><td>同上；周末做一次「园区」模块自测 + 错题重练</td></tr>
+    <tr><td>W3</td><td>路由（22 条）</td><td>同上；重点 OSPF/静态路由实验</td></tr>
+    <tr><td>W4</td><td>管理 + 安全（18 条）</td><td>同上；动手 eNSP 敲设备登录/ACL</td></tr>
+    <tr><td>W5</td><td>广域/无线 + 综合（14 条）</td><td>同上；周末模拟考 1 次</td></tr>
+    <tr><td>W6</td><td>全量冲刺</td><td>复习队列每日清空 + 错题重练 + 模拟考 2 次 + 思维导图口述查漏</td></tr>
+  </table>
+
+  <h2 class="map-sec" style="margin-top:26px">怎么配合着用（三件套）</h2>
+  <p class="map-note">
+    ① <b>思维导图</b>（本页）：看全局、定今天学哪几块；<br>
+    ② <b>词条页</b>：速记卡记住钩子 → 动画看懂机制 → 推理链练思维；<br>
+    ③ <b>题库 + 复习队列</b>：自测检验（错了自动进队列），每天清扫到期卡。
+  </p>
+</main>
+</body>
+</html>`;
+}
+
 /* ---------- 主流程 ---------- */
 mkdirSync(ENTRIES_DIR, { recursive: true });
 const files = existsSync(CONTENT_DIR) ? readdirSync(CONTENT_DIR).filter(f => f.endsWith('.md')) : [];
@@ -1544,7 +1648,8 @@ writeFileSync(join(SITE_DIR, 'wrong.html'), wrongPage(entries, questions), 'utf8
 writeFileSync(join(SITE_DIR, 'report.html'), reportPage(entries), 'utf8');
 writeFileSync(join(SITE_DIR, 'mock.html'), mockPage(entries, questions), 'utf8');
 writeFileSync(join(SITE_DIR, 'story.html'), storyPage(entries, questions), 'utf8');
-console.log('✔ 生成错题重练/学习报告/模拟考/故事线页');
+writeFileSync(join(SITE_DIR, 'mindmap.html'), mindmapPage(entries), 'utf8');
+console.log('✔ 生成错题重练/学习报告/模拟考/故事线/思维导图页');
 console.log(`✔ 生成速记卡/复习队列/知识地图页（${cardsWithMeta.length}/${entries.length} 条带卡）`);
 if (cardsWithMeta.length) {
   const f = v => '"' + String(v || '').replace(/"/g, '""') + '"';
